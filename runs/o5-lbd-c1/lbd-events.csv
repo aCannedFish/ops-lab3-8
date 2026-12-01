@@ -1,0 +1,8 @@
+unix_ms,time,backend,event,detail
+1796131172316,21:19:32.316,127.0.0.1:18401,added,init=up
+1796131172317,21:19:32.317,127.0.0.1:18402,added,init=up
+1796131172317,21:19:32.317,127.0.0.1:18403,added,init=up
+1796131192320,21:19:52.320,127.0.0.1:18401,down,"连续失败 3 次：Get ""http://127.0.0.1:18401/readyz"": dial tcp 127.0.0.1:18401: connect: connection refused"
+1796131203326,21:20:03.326,127.0.0.1:18401,up,连续成功 2 次
+1796131218821,21:20:18.821,127.0.0.1:18402,down,"连续失败 3 次：Get ""http://127.0.0.1:18402/readyz"": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+1796131238320,21:20:38.320,127.0.0.1:18402,up,连续成功 2 次

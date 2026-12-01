@@ -1,0 +1,4 @@
+date=2026-12-01T21:19:34+08:00
+proxy=lbd
+fault=c1
+plan=160@90s

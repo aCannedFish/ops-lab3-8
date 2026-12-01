@@ -1,0 +1,4 @@
+date=2026-12-01T21:25:43+08:00
+proxy=outlier
+fault=c3
+plan=160@90s

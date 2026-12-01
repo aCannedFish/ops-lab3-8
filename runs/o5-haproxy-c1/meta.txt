@@ -1,0 +1,4 @@
+date=2026-12-01T21:21:06+08:00
+proxy=haproxy
+fault=c1
+plan=160@90s

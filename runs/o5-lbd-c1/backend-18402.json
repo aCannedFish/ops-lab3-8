@@ -1,0 +1,22 @@
+{
+  "addr": "127.0.0.1:18402",
+  "version": "v1",
+  "work": 1000000,
+  "pool": 32,
+  "db_ms": 2,
+  "pool_timeout": "1s",
+  "sync": "each",
+  "sync_interval": "1s",
+  "data": "/home/ubuntu/lab3-o5/data/o5-lbd-c1/18402",
+  "warmup": "0s",
+  "drain_delay": "0s",
+  "report_max": 0,
+  "leak_kb": 0,
+  "cgroup": "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/lab3-o5-lbd-c1-18402.service",
+  "go_version": "go1.27.4-X:nodwarf5",
+  "gomaxprocs": 1,
+  "gogc": "",
+  "gomemlimit": "",
+  "pid": 1462629,
+  "started": "2026-12-01T21:19:32+08:00"
+}
