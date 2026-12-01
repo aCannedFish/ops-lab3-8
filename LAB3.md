@@ -341,7 +341,7 @@ D2 中三台均分读请求，每次泄漏 16 KiB，内存上限同为 64 MiB，
 | O3 扩错层 | 同一块 ext4 云盘上，对每笔写入都执行 `fsync`，比较固定 1 台、固定 4 台与反应式伸缩。无 OOM 的补测中，峰值成功吞吐分别为 680.5、2,197.2、1,590.3 TPS；各实例写不同文件，增加并行提交有收益，但未测到共享磁盘的最终上限。见 `runs/o3-preparation/summary.md`。 |
 | O4 Kubernetes 的 HPA | 在单节点 kind 用 CPU HPA 重跑 B2。HPA 先后请求 3 和 4 个副本，但第 4 个因节点 CPU 不足一直 Pending；客户端缺口为 227 秒。配置、事件及与 B2 的对照见 `runs/o4-preparation/summary.md`。 |
 | O5 换负载均衡器 | 已对比 HAProxy 与 lbd 的主动探针并重做 C1、C3。两者都能在数秒内发现停止和卡住，都未主动摘除仍就绪的降配实例；lbd 的被动探针能摘除该离群实例，但本轮全程 p99 未降低。见 `runs/o5-preparation/summary.md`。 |
-| O6 两台主机 | <未做 / 拓扑、`runs/` 目录、结论> |
+| O6 两台主机 | 已在 `se-devops`、`se-devops2` 上完成两轮同机、两轮同 VPC 跨机对照。后端留在第一台，跨机组将 loadgen 和 lbd 移到第二台。跨机 p50 高 0.59–0.77 ms，与内网 RTT 同量级；每轮 3,190 个请求均成功，未观察到吞吐下降。预测、原始数据索引和局限见 `runs/o6-preparation/summary.md`。 |
 | O7 迁移到小组项目 | <未做 / 仓库链接、做了什么、结论> |
 
 ## 8. 成员分工

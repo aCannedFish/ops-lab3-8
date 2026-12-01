@@ -1,0 +1,22 @@
+{
+  "addr": "192.168.0.134:8080",
+  "version": "v1",
+  "work": 1000000,
+  "pool": 32,
+  "db_ms": 2,
+  "pool_timeout": "1s",
+  "sync": "each",
+  "sync_interval": "1s",
+  "data": "/home/ubuntu/lab3-o6-20261201-210200/data/server",
+  "warmup": "0s",
+  "drain_delay": "2s",
+  "report_max": 0,
+  "leak_kb": 0,
+  "cgroup": "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/lab3-o6-20261201-210200-enrolld.service",
+  "go_version": "go1.27.4-X:nodwarf5",
+  "gomaxprocs": 1,
+  "gogc": "",
+  "gomemlimit": "",
+  "pid": 1445891,
+  "started": "2026-12-01T21:02:19+08:00"
+}

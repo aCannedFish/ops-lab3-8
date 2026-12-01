@@ -1,0 +1,8 @@
+MainPID=1445891
+ControlGroup=/user.slice/user-1000.slice/user@1000.service/app.slice/lab3-o6-20261201-210200-enrolld.service
+CPUQuotaPerSecUSec=250ms
+MemoryMax=134217728
+ActiveState=active
+/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/lab3-o6-20261201-210200-enrolld.service/cpu.max:25000 100000
+/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/lab3-o6-20261201-210200-enrolld.service/memory.max:134217728
+Cpus_allowed_list:	1

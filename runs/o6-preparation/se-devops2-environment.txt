@@ -1,0 +1,6 @@
+ecs-ca77
+Linux 6.8.0-136-generic x86_64 GNU/Linux
+2
+ 21:02:17 up 33 days,  4:37,  1 user,  load average: 0.00, 0.00, 0.00
+NTPSynchronized=yes
+ext4

@@ -1,0 +1,6 @@
+ecs-249f
+Linux 6.8.0-146-generic x86_64 GNU/Linux
+2
+ 21:02:14 up 49 days,  5:36,  5 users,  load average: 0.00, 0.04, 0.01
+NTPSynchronized=yes
+ext4
