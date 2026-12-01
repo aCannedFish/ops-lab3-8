@@ -1,0 +1,86 @@
+名字: o3-reactive-bounded
+开始: 2026-12-01T21:47:43+08:00
+主机: Linux 6.8.0-146-generic x86_64
+CPU: 2 个逻辑核；General Purpose Processor
+内存: 3531 MiB，available 2131 MiB
+systemd: systemd 255 (255.4-1ubuntu8.17)
+loadgen: 绑定的核 0；缺口阈值 0.2s
+仓库提交: 无，未提交的改动 0 处
+压测命令: bin/loadgen '-url' 'http://127.0.0.1:18180/api/enroll' '-body' '{"student":"s{{seq}}","course":"c1"}' '-plan' '250@20s,250~2200@15s,2200@60s,250@10s' '-max-inflight' '1200' '-seed' '1'
+lbd /config:
+{
+  "addr": "127.0.0.1:18180",
+  "admin": "127.0.0.1:18190",
+  "policy": "rr",
+  "check_path": "/readyz",
+  "check_interval": "1s",
+  "check_timeout": "500ms",
+  "fall": 3,
+  "rise": 2,
+  "timeout": "2s",
+  "outlier": false,
+  "outlier_window": "10s",
+  "outlier_factor": 3,
+  "outlier_min_ms": 50,
+  "outlier_min_requests": 50,
+  "outlier_error_rate": 0.2,
+  "outlier_max_frac": 0.34,
+  "outlier_eject": "30s",
+  "events": "/home/ubuntu/lab3-o3-bounded/data/o3-reactive-bounded/lbd-events.csv",
+  "started": "2026-12-01T21:47:33+08:00"
+}
+lbd /backends:
+[
+  {
+    "addr": "127.0.0.1:18301",
+    "up": true,
+    "draining": false,
+    "ejected": false,
+    "eligible": true,
+    "inflight": 0,
+    "served": 0
+  }
+]
+scaler /config:
+{
+  "mode": "reactive",
+  "replicas": 1,
+  "min": 1,
+  "max": 4,
+  "target": 400,
+  "tolerance": 0.1,
+  "signal": "sum(rate(lb_requests_total{backend!=\"none\"}[15s])) / count(up{job=\"instances\"} == 1)",
+  "sync": "15s",
+  "down_window": "5m0s",
+  "schedule": "",
+  "pull": "2s",
+  "node_slots": 0,
+  "node_delay": "4m0s",
+  "user_units": true,
+  "quota_percent": 80,
+  "quota_period": "",
+  "memory": "448M",
+  "cpus": "1",
+  "restart": "",
+  "bin": "/home/ubuntu/lab3-o3-bounded/bin/enrolld",
+  "args": "-warmup 3s -sync each",
+  "env": "",
+  "version": "v1",
+  "base_port": 18301,
+  "data": "/home/ubuntu/lab3-o3-bounded/data/o3-reactive-bounded",
+  "lb": "http://127.0.0.1:18190",
+  "prom": "http://127.0.0.1:18191",
+  "admin": "127.0.0.1:18192",
+  "started": "2026-12-01T21:47:33+08:00"
+}
+scaler /instances:
+[
+  {
+    "addr": "127.0.0.1:18301",
+    "version": "v1",
+    "state": "ready",
+    "created": "21:47:33",
+    "restarts": 0
+  }
+]
+结束: 2026-12-01T21:49:30+08:00

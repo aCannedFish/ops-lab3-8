@@ -1,0 +1,7 @@
+global: {scrape_interval: 5s}
+scrape_configs:
+  - job_name: instances
+    file_sd_configs: [{files: ['/home/ubuntu/lab3-o3-bounded/data/o3-one-bounded/targets.json']}]
+  - job_name: lbd
+    scrape_interval: 1s
+    static_configs: [{targets: ["127.0.0.1:18190"]}]

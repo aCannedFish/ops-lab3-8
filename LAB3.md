@@ -338,7 +338,7 @@ D2 中三台均分读请求，每次泄漏 16 KiB，内存上限同为 64 MiB，
 |---|---|
 | O1 GOMEMLIMIT | 已完成本轮对照与分析：测量前预测 `runs/o1-preparation/prediction.md`；证据及交接 `runs/o1-preparation/summary.md`；总表 `runs/o1-preparation/comparison.csv`。默认 GC 的 10/20/30 请求/秒基线在 `runs/a3-default-*`，GOMEMLIMIT=160MiB 的对应组及 60 请求/秒边界在 `runs/o1-limit160-*`。200MiB cgroup 下，20 请求/秒由默认组 OOM 改善为 795/795 成功，30 与 60 请求/秒仍 OOM，验证软上限无法约束过大的活跃集。使用已验证限额生效的用户级 systemd；内核日志权限限制见汇总。 |
 | O2 两层伸缩 | 同一负载下模拟节点有空位与等 240 秒再加节点。爬升到首台新增实例就绪从 119.2 秒延至 359.4 秒，缺口从 100 秒增至 336 秒。见 `runs/o2-preparation/summary.md`。 |
-| O3 扩错层 | <未做 / 预测、`runs/` 目录、结论> |
+| O3 扩错层 | 同一块 ext4 云盘上，对每笔写入都执行 `fsync`，比较固定 1 台、固定 4 台与反应式伸缩。无 OOM 的补测中，峰值成功吞吐分别为 680.5、2,197.2、1,590.3 TPS；各实例写不同文件，增加并行提交有收益，但未测到共享磁盘的最终上限。见 `runs/o3-preparation/summary.md`。 |
 | O4 Kubernetes 的 HPA | <未做 / 环境、配置文件、数据与结论> |
 | O5 换负载均衡器 | <未做 / 配置文件、`runs/` 目录、结论> |
 | O6 两台主机 | <未做 / 拓扑、`runs/` 目录、结论> |
