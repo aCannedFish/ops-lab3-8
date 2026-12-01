@@ -57,6 +57,9 @@ type options struct {
 	DownWindow string  `json:"down_window"`
 	Schedule   string  `json:"schedule"`
 	Pull       string  `json:"pull"`
+	NodeSlots  int     `json:"node_slots"`
+	NodeDelay  string  `json:"node_delay"`
+	UserUnits  bool    `json:"user_units"`
 	Quota      int     `json:"quota_percent"`
 	QuotaPer   string  `json:"quota_period"`
 	Memory     string  `json:"memory"`
@@ -73,8 +76,8 @@ type options struct {
 	Admin      string  `json:"admin"`
 	Started    string  `json:"started"`
 
-	sync, downWindow, pull time.Duration
-	schedule               []schedEntry
+	sync, downWindow, pull, nodeDelay time.Duration
+	schedule                          []schedEntry
 }
 
 type schedEntry struct {
@@ -135,6 +138,9 @@ func main() {
 	flag.DurationVar(&o.downWindow, "down-window", 300*time.Second, "缩容稳定窗口（HPA 默认 300 s）")
 	flag.StringVar(&o.Schedule, "schedule", "", "定时表：负载开始后多久把最少实例数调到几，例如 +20s=4,+400s=2")
 	flag.DurationVar(&o.pull, "pull", 20*time.Second, "模拟拉镜像的时间：创建实例后等这么久才启动进程")
+	flag.IntVar(&o.NodeSlots, "node-slots", 0, "无需等待新节点的实例空位数；0 表示不模拟节点伸缩")
+	flag.DurationVar(&o.nodeDelay, "node-delay", 240*time.Second, "没有空位时，拉镜像之前增加的等待时间")
+	flag.BoolVar(&o.UserUnits, "user-units", false, "使用当前用户的 systemd 实例，无需 root；CPU/内存控制器须已委派")
 	flag.IntVar(&o.Quota, "quota", 25, "每个实例的 CPU 配额（%，100 表示一个核）")
 	flag.StringVar(&o.QuotaPer, "quota-period", "", "配额周期（systemd 的 CPUQuotaPeriodSec，例如 10ms）；空表示内核默认的 100 ms")
 	flag.StringVar(&o.Memory, "memory", "128M", "每个实例的内存上限（MemoryMax）")
@@ -151,11 +157,12 @@ func main() {
 	flag.StringVar(&o.Admin, "admin", "127.0.0.1:8091", "scaler 自己的管理接口")
 	flag.Parse()
 	o.Sync, o.DownWindow, o.Pull = o.sync.String(), o.downWindow.String(), o.pull.String()
+	o.NodeDelay = o.nodeDelay.String()
 	o.Started = time.Now().Format(time.RFC3339)
 	if err := o.check(); err != nil {
 		log.Fatal(err)
 	}
-	if os.Geteuid() != 0 {
+	if !o.UserUnits && os.Geteuid() != 0 {
 		log.Fatal("scaler 需要 root：systemd-run 要在系统实例里创建服务。请用 sudo 运行")
 	}
 
@@ -195,6 +202,9 @@ func (o *options) check() error {
 		}
 	default:
 		return errors.New("-mode 只能是 fixed 或 reactive")
+	}
+	if o.NodeSlots < 0 || o.nodeDelay < 0 {
+		return errors.New("-node-slots 和 -node-delay 不能为负")
 	}
 	if o.Quota < 1 {
 		return errors.New("-quota 至少为 1（%）")
@@ -374,7 +384,7 @@ func (s *scaler) reconcile() {
 				s.logInst(in, "started", "进程已启动，预热中")
 			}
 		case stStarting, stReady:
-			st := unitState(in.unit)
+			st := s.unitState(in.unit)
 			if st.restarts > in.restarts {
 				in.restarts = st.restarts
 				s.logInst(in, "restarted", fmt.Sprintf("systemd 第 %d 次重启；上一次结果 %s", st.restarts, st.result))
@@ -407,7 +417,7 @@ func (s *scaler) reconcile() {
 	for _, in := range dead {
 		s.forget(in)
 		go s.lbCall("DELETE", "/backends?addr="+url.QueryEscape(in.addr))
-		exec.Command("systemctl", "reset-failed", in.unit).Run()
+		s.systemd("systemctl", "reset-failed", in.unit).Run()
 	}
 	if s.opt.Mode == "fixed" && !s.busy {
 		for n := s.activeCount(); n < s.opt.Replicas; n++ {
@@ -518,8 +528,14 @@ func (s *scaler) create(version string, assumeUp bool, why string) *instance {
 		port++
 	}
 	now := time.Now()
-	in := &instance{port: port, addr: "127.0.0.1:" + strconv.Itoa(port), unit: fmt.Sprintf("lab3-inst-%d", port),
-		version: version, state: stPulling, created: now, pullUntil: now.Add(s.opt.pull), assumeUp: assumeUp}
+	unit := fmt.Sprintf("%s%d", s.unitPrefix(), port)
+	wait := s.opt.pull
+	if s.opt.NodeSlots > 0 && len(s.insts) >= s.opt.NodeSlots {
+		wait += s.opt.nodeDelay
+		why += fmt.Sprintf("；无空位，等待新节点 %s", s.opt.nodeDelay)
+	}
+	in := &instance{port: port, addr: "127.0.0.1:" + strconv.Itoa(port), unit: unit,
+		version: version, state: stPulling, created: now, pullUntil: now.Add(wait), assumeUp: assumeUp}
 	s.insts = append(s.insts, in)
 	s.logInst(in, "created", why)
 	return in
@@ -527,14 +543,12 @@ func (s *scaler) create(version string, assumeUp bool, why string) *instance {
 
 // startUnit 用 systemd-run 启动实例，并登记到 lbd。调用者持有锁。
 func (s *scaler) startUnit(in *instance) error {
-	exec.Command("systemctl", "reset-failed", in.unit).Run()
+	s.systemd("systemctl", "reset-failed", in.unit).Run()
 	data := filepath.Join(s.opt.Data, "inst-"+strconv.Itoa(in.port))
 	os.RemoveAll(data)
 	args := []string{"--unit=" + in.unit, "--quiet", "--property=CPUQuota=" + strconv.Itoa(s.opt.Quota) + "%",
 		"--property=MemoryMax=" + s.opt.Memory, "--property=MemorySwapMax=0"}
-	if s.opt.CPUs != "" {
-		args = append(args, "--property=AllowedCPUs="+s.opt.CPUs)
-	}
+	args = s.appendAffinityProperty(args)
 	if s.opt.QuotaPer != "" {
 		args = append(args, "--property=CPUQuotaPeriodSec="+s.opt.QuotaPer)
 	}
@@ -546,9 +560,8 @@ func (s *scaler) startUnit(in *instance) error {
 			args = append(args, "--setenv="+kv)
 		}
 	}
-	args = append(args, s.opt.Bin, "-addr", in.addr, "-data", data, "-version", in.version)
-	args = append(args, strings.Fields(s.opt.Args)...)
-	if out, err := exec.Command("systemd-run", args...).CombinedOutput(); err != nil {
+	args = s.appendInstanceCommand(args, in, data)
+	if out, err := s.systemd("systemd-run", args...).CombinedOutput(); err != nil {
 		return fmt.Errorf("systemd-run 失败：%v %s", err, bytes.TrimSpace(out))
 	}
 	in.startedAt = time.Now()
@@ -569,7 +582,7 @@ func (s *scaler) retire(in *instance, graceful bool) {
 	in.state = stStopping
 	pulling := in.pullUntil.After(time.Now()) && in.restarts == 0
 	s.mu.Unlock()
-	if pulling && unitState(in.unit).active == "" {
+	if pulling && s.unitState(in.unit).active == "" {
 		s.mu.Lock()
 		s.logInst(in, "stopped", "还在拉镜像，直接取消")
 		s.forget(in)
@@ -586,13 +599,13 @@ func (s *scaler) retire(in *instance, graceful bool) {
 			time.Sleep(200 * time.Millisecond)
 		}
 		s.lbCall("DELETE", "/backends?addr="+url.QueryEscape(in.addr))
-		exec.Command("systemctl", "stop", in.unit).Run()
+		s.systemd("systemctl", "stop", in.unit).Run()
 	} else {
-		exec.Command("systemctl", "kill", "--signal=SIGKILL", in.unit).Run()
-		exec.Command("systemctl", "stop", in.unit).Run()
+		s.systemd("systemctl", "kill", "--signal=SIGKILL", in.unit).Run()
+		s.systemd("systemctl", "stop", in.unit).Run()
 		s.lbCall("DELETE", "/backends?addr="+url.QueryEscape(in.addr))
 	}
-	exec.Command("systemctl", "reset-failed", in.unit).Run()
+	s.systemd("systemctl", "reset-failed", in.unit).Run()
 	s.mu.Lock()
 	how := "SIGTERM（优雅停止）"
 	if !graceful {
@@ -644,9 +657,9 @@ func (s *scaler) rollout(version, mode string) {
 			s.mu.Lock()
 			in.state = stStopping
 			s.mu.Unlock()
-			exec.Command("systemctl", "kill", "--signal=SIGKILL", in.unit).Run()
-			exec.Command("systemctl", "stop", in.unit).Run()
-			exec.Command("systemctl", "reset-failed", in.unit).Run()
+			s.systemd("systemctl", "kill", "--signal=SIGKILL", in.unit).Run()
+			s.systemd("systemctl", "stop", in.unit).Run()
+			s.systemd("systemctl", "reset-failed", in.unit).Run()
 			s.mu.Lock()
 			s.logInst(in, "stopped", "SIGKILL（直接替换）")
 			in.version, in.state, in.restarts, in.pullUntil = version, stStarting, 0, time.Now()
@@ -674,17 +687,14 @@ func (s *scaler) startUnitSamePort(in *instance) error {
 	s.logInst(in, "created", "直接替换")
 	args := []string{"--unit=" + in.unit, "--quiet", "--property=CPUQuota=" + strconv.Itoa(s.opt.Quota) + "%",
 		"--property=MemoryMax=" + s.opt.Memory, "--property=MemorySwapMax=0"}
-	if s.opt.CPUs != "" {
-		args = append(args, "--property=AllowedCPUs="+s.opt.CPUs)
-	}
+	args = s.appendAffinityProperty(args)
 	if s.opt.QuotaPer != "" {
 		args = append(args, "--property=CPUQuotaPeriodSec="+s.opt.QuotaPer)
 	}
 	data := filepath.Join(s.opt.Data, "inst-"+strconv.Itoa(in.port))
 	os.RemoveAll(data)
-	args = append(args, s.opt.Bin, "-addr", in.addr, "-data", data, "-version", in.version)
-	args = append(args, strings.Fields(s.opt.Args)...)
-	if out, err := exec.Command("systemd-run", args...).CombinedOutput(); err != nil {
+	args = s.appendInstanceCommand(args, in, data)
+	if out, err := s.systemd("systemd-run", args...).CombinedOutput(); err != nil {
 		return fmt.Errorf("systemd-run 失败：%v %s", err, bytes.TrimSpace(out))
 	}
 	in.startedAt = time.Now()
@@ -703,14 +713,43 @@ func (s *scaler) stopAll() {
 	wg.Wait()
 }
 
+func (s *scaler) appendAffinityProperty(args []string) []string {
+	if s.opt.CPUs != "" && !s.opt.UserUnits {
+		return append(args, "--property=AllowedCPUs="+s.opt.CPUs)
+	}
+	return args
+}
+
+func (s *scaler) appendInstanceCommand(args []string, in *instance, data string) []string {
+	if s.opt.UserUnits && s.opt.CPUs != "" {
+		args = append(args, "/usr/bin/taskset", "-c", s.opt.CPUs)
+	}
+	args = append(args, s.opt.Bin, "-addr", in.addr, "-data", data, "-version", in.version)
+	return append(args, strings.Fields(s.opt.Args)...)
+}
+
+func (s *scaler) systemd(command string, args ...string) *exec.Cmd {
+	if s.opt.UserUnits {
+		args = append([]string{"--user"}, args...)
+	}
+	return exec.Command(command, args...)
+}
+
+func (s *scaler) unitPrefix() string {
+	if s.opt.UserUnits {
+		return "lab3-user-inst-"
+	}
+	return "lab3-inst-"
+}
+
 // cleanupLeftovers 停掉上一次运行留下的实例（scaler 被强行结束时会留下）。
 func (s *scaler) cleanupLeftovers() {
-	out, _ := exec.Command("systemctl", "list-units", "--all", "--plain", "--no-legend", "lab3-inst-*").Output()
+	out, _ := s.systemd("systemctl", "list-units", "--all", "--plain", "--no-legend", s.unitPrefix()+"*").Output()
 	for _, line := range strings.Split(string(out), "\n") {
 		if f := strings.Fields(line); len(f) > 0 {
 			log.Printf("停掉上次留下的 %s", f[0])
-			exec.Command("systemctl", "stop", f[0]).Run()
-			exec.Command("systemctl", "reset-failed", f[0]).Run()
+			s.systemd("systemctl", "stop", f[0]).Run()
+			s.systemd("systemctl", "reset-failed", f[0]).Run()
 		}
 	}
 	s.writeTargets()
@@ -722,8 +761,8 @@ type unitStatus struct {
 }
 
 // unitState 读 systemd 记录的服务状态：ActiveState、Result（例如 oom-kill）、退出状态、systemd 重启过几次。
-func unitState(unit string) unitStatus {
-	out, err := exec.Command("systemctl", "show", "-p", "ActiveState,Result,ExecMainStatus,NRestarts,LoadState", unit).Output()
+func (s *scaler) unitState(unit string) unitStatus {
+	out, err := s.systemd("systemctl", "show", "-p", "ActiveState,Result,ExecMainStatus,NRestarts,LoadState", unit).Output()
 	if err != nil {
 		return unitStatus{}
 	}

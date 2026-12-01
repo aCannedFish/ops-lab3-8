@@ -1,0 +1,190 @@
+# HELP enrolld_info 服务参数，值恒为 1；参数在标签里
+# TYPE enrolld_info gauge
+enrolld_info{version="v1",work="1000000",pool="32",db_ms="2",sync="each",go_version="go1.27.4-X:nodwarf5"} 1
+# HELP http_requests_total 处理完的请求数，按接口和状态码分
+# TYPE http_requests_total counter
+http_requests_total{route="/api/courses/{id}",code="200"} 20712
+# HELP http_request_duration_seconds 服务端耗时：从进入处理函数到处理函数返回（不含内核里的排队和网络）
+# TYPE http_request_duration_seconds histogram
+http_request_duration_seconds_bucket{route="/api/courses/{id}",code="200",le="0.001"} 0
+http_request_duration_seconds_bucket{route="/api/courses/{id}",code="200",le="0.002"} 0
+http_request_duration_seconds_bucket{route="/api/courses/{id}",code="200",le="0.005"} 7918
+http_request_duration_seconds_bucket{route="/api/courses/{id}",code="200",le="0.01"} 15076
+http_request_duration_seconds_bucket{route="/api/courses/{id}",code="200",le="0.02"} 20539
+http_request_duration_seconds_bucket{route="/api/courses/{id}",code="200",le="0.05"} 20677
+http_request_duration_seconds_bucket{route="/api/courses/{id}",code="200",le="0.1"} 20700
+http_request_duration_seconds_bucket{route="/api/courses/{id}",code="200",le="0.2"} 20706
+http_request_duration_seconds_bucket{route="/api/courses/{id}",code="200",le="0.5"} 20711
+http_request_duration_seconds_bucket{route="/api/courses/{id}",code="200",le="1"} 20712
+http_request_duration_seconds_bucket{route="/api/courses/{id}",code="200",le="2"} 20712
+http_request_duration_seconds_bucket{route="/api/courses/{id}",code="200",le="5"} 20712
+http_request_duration_seconds_bucket{route="/api/courses/{id}",code="200",le="+Inf"} 20712
+http_request_duration_seconds_sum{route="/api/courses/{id}",code="200"} 167.38599459499986
+http_request_duration_seconds_count{route="/api/courses/{id}",code="200"} 20712
+# HELP http_inflight_requests 正在处理的请求数（在途）
+# TYPE http_inflight_requests gauge
+http_inflight_requests{route="/api/courses/{id}"} 0
+http_inflight_requests{route="/api/enroll"} 0
+http_inflight_requests{route="/api/export"} 0
+http_inflight_requests{route="/api/report"} 0
+# HELP enroll_commits_total 已确认落盘方式完成、返回给客户端的选课记录数
+# TYPE enroll_commits_total counter
+enroll_commits_total 0
+# HELP enrolld_ready 就绪检查的结果：1 就绪，0 未就绪（预热中或停止中）
+# TYPE enrolld_ready gauge
+enrolld_ready 1
+# HELP enrolld_leaked_bytes -leak-kb 累计泄漏、再也不会释放的内存（字节）
+# TYPE enrolld_leaked_bytes gauge
+enrolld_leaked_bytes 0
+# HELP db_pool_size 连接池大小
+# TYPE db_pool_size gauge
+db_pool_size 32
+# HELP db_pool_in_use 正在被查询占用的连接数
+# TYPE db_pool_in_use gauge
+db_pool_in_use 0
+# HELP db_pool_wait_seconds 等到一个空闲连接花的时间（含等待超时的请求）
+# TYPE db_pool_wait_seconds histogram
+db_pool_wait_seconds_bucket{le="0.001"} 20687
+db_pool_wait_seconds_bucket{le="0.002"} 20701
+db_pool_wait_seconds_bucket{le="0.005"} 20706
+db_pool_wait_seconds_bucket{le="0.01"} 20712
+db_pool_wait_seconds_bucket{le="0.02"} 20712
+db_pool_wait_seconds_bucket{le="0.05"} 20712
+db_pool_wait_seconds_bucket{le="0.1"} 20712
+db_pool_wait_seconds_bucket{le="0.2"} 20712
+db_pool_wait_seconds_bucket{le="0.5"} 20712
+db_pool_wait_seconds_bucket{le="1"} 20712
+db_pool_wait_seconds_bucket{le="2"} 20712
+db_pool_wait_seconds_bucket{le="5"} 20712
+db_pool_wait_seconds_bucket{le="+Inf"} 20712
+db_pool_wait_seconds_sum 0.13563062899999975
+db_pool_wait_seconds_count 20712
+# HELP db_query_duration_seconds 拿到连接以后查询本身占用连接的时间
+# TYPE db_query_duration_seconds histogram
+db_query_duration_seconds_bucket{le="0.001"} 0
+db_query_duration_seconds_bucket{le="0.002"} 0
+db_query_duration_seconds_bucket{le="0.005"} 15678
+db_query_duration_seconds_bucket{le="0.01"} 19717
+db_query_duration_seconds_bucket{le="0.02"} 20670
+db_query_duration_seconds_bucket{le="0.05"} 20690
+db_query_duration_seconds_bucket{le="0.1"} 20702
+db_query_duration_seconds_bucket{le="0.2"} 20708
+db_query_duration_seconds_bucket{le="0.5"} 20712
+db_query_duration_seconds_bucket{le="1"} 20712
+db_query_duration_seconds_bucket{le="2"} 20712
+db_query_duration_seconds_bucket{le="5"} 20712
+db_query_duration_seconds_bucket{le="+Inf"} 20712
+db_query_duration_seconds_sum 83.74131156500016
+db_query_duration_seconds_count 20712
+# HELP enroll_fsync_duration_seconds 每次 fsync 的耗时（应用自己量的）
+# TYPE enroll_fsync_duration_seconds histogram
+enroll_fsync_duration_seconds_bucket{le="0.0001"} 0
+enroll_fsync_duration_seconds_bucket{le="0.0002"} 0
+enroll_fsync_duration_seconds_bucket{le="0.0005"} 0
+enroll_fsync_duration_seconds_bucket{le="0.001"} 0
+enroll_fsync_duration_seconds_bucket{le="0.002"} 0
+enroll_fsync_duration_seconds_bucket{le="0.005"} 0
+enroll_fsync_duration_seconds_bucket{le="0.01"} 0
+enroll_fsync_duration_seconds_bucket{le="0.02"} 0
+enroll_fsync_duration_seconds_bucket{le="0.05"} 0
+enroll_fsync_duration_seconds_bucket{le="0.1"} 0
+enroll_fsync_duration_seconds_bucket{le="0.2"} 0
+enroll_fsync_duration_seconds_bucket{le="0.5"} 0
+enroll_fsync_duration_seconds_bucket{le="+Inf"} 0
+enroll_fsync_duration_seconds_sum 0
+enroll_fsync_duration_seconds_count 0
+# HELP enroll_commit_batch_size 每次 fsync 落盘的记录条数
+# TYPE enroll_commit_batch_size histogram
+enroll_commit_batch_size_bucket{le="1"} 0
+enroll_commit_batch_size_bucket{le="2"} 0
+enroll_commit_batch_size_bucket{le="4"} 0
+enroll_commit_batch_size_bucket{le="8"} 0
+enroll_commit_batch_size_bucket{le="16"} 0
+enroll_commit_batch_size_bucket{le="32"} 0
+enroll_commit_batch_size_bucket{le="64"} 0
+enroll_commit_batch_size_bucket{le="128"} 0
+enroll_commit_batch_size_bucket{le="256"} 0
+enroll_commit_batch_size_bucket{le="512"} 0
+enroll_commit_batch_size_bucket{le="1024"} 0
+enroll_commit_batch_size_bucket{le="+Inf"} 0
+enroll_commit_batch_size_sum 0
+enroll_commit_batch_size_count 0
+# HELP process_cpu_seconds_total 进程累计用掉的 CPU 时间（user + system，秒）
+# TYPE process_cpu_seconds_total counter
+process_cpu_seconds_total 43.264841
+# HELP process_resident_memory_bytes 进程真正占用的物理内存 RSS（字节）
+# TYPE process_resident_memory_bytes gauge
+process_resident_memory_bytes 1.3778944e+07
+# HELP process_open_fds 打开的文件描述符数（含连接）
+# TYPE process_open_fds gauge
+process_open_fds 12
+# HELP process_threads 操作系统线程数
+# TYPE process_threads gauge
+process_threads 6
+# HELP process_cpu_wait_seconds_total 进程的线程在运行队列里等 CPU 的累计时间（秒），取自各线程的 /proc/self/task/*/schedstat；它的速率是平均有几个线程在等核，是 CPU 饱和的直接证据
+# TYPE process_cpu_wait_seconds_total counter
+process_cpu_wait_seconds_total 145.815858342
+# HELP process_start_time_seconds 进程的启动时刻（Unix 秒）；它变了，说明进程重启过，可以用 changes() 数重启次数
+# TYPE process_start_time_seconds gauge
+process_start_time_seconds 1.7961311301635497e+09
+# HELP go_goroutines goroutine 数
+# TYPE go_goroutines gauge
+go_goroutines 8
+# HELP go_gomaxprocs Go 同时用来执行代码的线程数上限（受 taskset 和 cgroup 的 CPU 限制影响）
+# TYPE go_gomaxprocs gauge
+go_gomaxprocs 1
+# HELP go_gc_cycles_total 完成的 GC 次数
+# TYPE go_gc_cycles_total counter
+go_gc_cycles_total 31
+# HELP go_sched_latencies_seconds goroutine 可以运行但在等执行线程（等 CPU）的时间；运行时的桶比这里细，换算时整桶归入不小于它上沿的那个桶，_sum 按每个桶的下沿估计
+# TYPE go_sched_latencies_seconds histogram
+go_sched_latencies_seconds_bucket{le="1e-05"} 10597
+go_sched_latencies_seconds_bucket{le="5e-05"} 10740
+go_sched_latencies_seconds_bucket{le="0.0001"} 10768
+go_sched_latencies_seconds_bucket{le="0.0005"} 10800
+go_sched_latencies_seconds_bucket{le="0.001"} 10825
+go_sched_latencies_seconds_bucket{le="0.002"} 10838
+go_sched_latencies_seconds_bucket{le="0.005"} 13962
+go_sched_latencies_seconds_bucket{le="0.01"} 15325
+go_sched_latencies_seconds_bucket{le="0.02"} 15651
+go_sched_latencies_seconds_bucket{le="0.05"} 15665
+go_sched_latencies_seconds_bucket{le="0.1"} 15691
+go_sched_latencies_seconds_bucket{le="0.2"} 15714
+go_sched_latencies_seconds_bucket{le="0.5"} 15752
+go_sched_latencies_seconds_bucket{le="1"} 15756
+go_sched_latencies_seconds_bucket{le="+Inf"} 15757
+go_sched_latencies_seconds_sum 34.33215782399999
+go_sched_latencies_seconds_count 15757
+# HELP go_gc_cpu_seconds_total GC 用掉的 CPU 时间估计（秒）
+# TYPE go_gc_cpu_seconds_total counter
+go_gc_cpu_seconds_total 0.04309255
+# HELP go_heap_objects_bytes 堆上对象占用的字节数（含尚未回收的）
+# TYPE go_heap_objects_bytes gauge
+go_heap_objects_bytes 3.48792e+06
+# HELP cgroup_cpu_usage_seconds_total 本 cgroup 累计用掉的 CPU 时间（cpu.stat 的 usage_usec，秒）
+# TYPE cgroup_cpu_usage_seconds_total counter
+cgroup_cpu_usage_seconds_total 43.261995999999996
+# HELP cgroup_cpu_periods_total 经历的配额周期数（cpu.stat 的 nr_periods）；没有设配额时不增长
+# TYPE cgroup_cpu_periods_total counter
+cgroup_cpu_periods_total 3896
+# HELP cgroup_cpu_throttled_periods_total 被节流的周期数（cpu.stat 的 nr_throttled）
+# TYPE cgroup_cpu_throttled_periods_total counter
+cgroup_cpu_throttled_periods_total 26
+# HELP cgroup_cpu_throttled_seconds_total 被停的累计时间（cpu.stat 的 throttled_usec，秒）；按 CPU 分别累计，可以超过墙钟时间
+# TYPE cgroup_cpu_throttled_seconds_total counter
+cgroup_cpu_throttled_seconds_total 0.8350099999999999
+# HELP cgroup_cpu_limit_cores cpu.max 折合的核数（配额 ÷ 周期）；0 表示不限
+# TYPE cgroup_cpu_limit_cores gauge
+cgroup_cpu_limit_cores 0.25
+# HELP cgroup_memory_current_bytes 本 cgroup 当前占用的内存（memory.current，含页缓存）
+# TYPE cgroup_memory_current_bytes gauge
+cgroup_memory_current_bytes 7.7824e+06
+# HELP cgroup_memory_max_bytes 内存上限（memory.max）；0 表示不限
+# TYPE cgroup_memory_max_bytes gauge
+cgroup_memory_max_bytes 1.34217728e+08
+# HELP cgroup_memory_max_events_total 内存用量碰到 memory.max 的次数（memory.events 的 max）
+# TYPE cgroup_memory_max_events_total counter
+cgroup_memory_max_events_total 0
+# HELP cgroup_memory_oom_kills_total 本 cgroup 里被 OOM killer 杀掉的进程数（memory.events 的 oom_kill）
+# TYPE cgroup_memory_oom_kills_total counter
+cgroup_memory_oom_kills_total 0
