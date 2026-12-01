@@ -1,0 +1,4 @@
+kind v0.30.0 go1.24.6 linux/amd64
+Client Version: v1.34.0
+Kustomize Version: v5.7.1
+Server Version: v1.34.0

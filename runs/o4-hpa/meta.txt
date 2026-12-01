@@ -1,0 +1,5 @@
+started=2026-12-01T21:22:31+08:00
+url=http://172.18.0.2:30080/api/courses/1
+plan=32@120s,32~320@30s,320@300s,320~32@60s,32@120s
+seed=1
+keepalive=off

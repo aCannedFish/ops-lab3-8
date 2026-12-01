@@ -48,6 +48,7 @@ type options struct {
 	maxInflight       int64
 	seed              uint64
 	stopBelow         float64
+	noKeepAlive       bool
 }
 
 // segment 是一个阶段：到达率在 dur 内从 from 线性变到 to（两者相等就是恒定到达率）。
@@ -127,6 +128,7 @@ func main() {
 	flag.StringVar(&arrival, "arrival", "poisson", "到达过程：poisson（间隔服从指数分布，模拟彼此独立的用户）或 uniform（等间隔）")
 	flag.Int64Var(&o.maxInflight, "max-inflight", 20000, "在途请求上限；超过时这次请求不发，记为 dropped，说明压测机或服务已经严重过载")
 	flag.Uint64Var(&o.seed, "seed", 1, "随机种子")
+	flag.BoolVar(&o.noKeepAlive, "no-keepalive", false, "每个请求新建 HTTP 连接（例如测量按连接分流的 Kubernetes Service）")
 	flag.Float64Var(&o.stopBelow, "stop-below", 0.5, "某个阶段结束时，已成功返回的请求不到已发出的这个比例，就不再进行后面的阶段（服务已经崩了，再加压只会拖垮主机）；0 表示不停")
 	out := flag.String("out", "", "把结果写成 CSV 文件（同时仍在终端打印表格）")
 	flag.Parse()
@@ -251,6 +253,7 @@ func newClient(o options) *http.Client {
 		MaxConnsPerHost:     0,
 		IdleConnTimeout:     90 * time.Second,
 		DisableCompression:  true,
+		DisableKeepAlives:   o.noKeepAlive,
 		DialContext:         (&net.Dialer{Timeout: o.timeout, KeepAlive: 30 * time.Second}).DialContext,
 	}
 	return &http.Client{Transport: tr, Timeout: o.timeout}

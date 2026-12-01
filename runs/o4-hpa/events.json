@@ -1,0 +1,998 @@
+{
+    "apiVersion": "v1",
+    "items": [
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-01T13:20:57Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "kind": "Pod",
+                "name": "enrolld-5798f48858-5x7pw",
+                "namespace": "lab3-o4",
+                "resourceVersion": "591",
+                "uid": "d01222fa-7d22-4f5d-888a-465246d056fd"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-01T13:20:57Z",
+            "message": "Successfully assigned lab3-o4/enrolld-5798f48858-5x7pw to lab3-o4-control-plane",
+            "metadata": {
+                "creationTimestamp": "2026-12-01T13:20:57Z",
+                "name": "enrolld-5798f48858-5x7pw.18ed23dcde65a4c2",
+                "namespace": "lab3-o4",
+                "resourceVersion": "605",
+                "uid": "f9868f36-a39f-4997-bfaf-90fa04c4dc2a"
+            },
+            "reason": "Scheduled",
+            "reportingComponent": "default-scheduler",
+            "reportingInstance": "",
+            "source": {
+                "component": "default-scheduler"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-01T13:20:58Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{enrolld}",
+                "kind": "Pod",
+                "name": "enrolld-5798f48858-5x7pw",
+                "namespace": "lab3-o4",
+                "resourceVersion": "596",
+                "uid": "d01222fa-7d22-4f5d-888a-465246d056fd"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-01T13:20:58Z",
+            "message": "Container image \"lab3-enrolld:o4\" already present on machine",
+            "metadata": {
+                "creationTimestamp": "2026-12-01T13:20:58Z",
+                "name": "enrolld-5798f48858-5x7pw.18ed23dcffc79365",
+                "namespace": "lab3-o4",
+                "resourceVersion": "609",
+                "uid": "da3d91fd-8179-4725-8749-007cd20c256d"
+            },
+            "reason": "Pulled",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "lab3-o4-control-plane",
+            "source": {
+                "component": "kubelet",
+                "host": "lab3-o4-control-plane"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-01T13:20:58Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{enrolld}",
+                "kind": "Pod",
+                "name": "enrolld-5798f48858-5x7pw",
+                "namespace": "lab3-o4",
+                "resourceVersion": "596",
+                "uid": "d01222fa-7d22-4f5d-888a-465246d056fd"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-01T13:20:58Z",
+            "message": "Created container: enrolld",
+            "metadata": {
+                "creationTimestamp": "2026-12-01T13:20:58Z",
+                "name": "enrolld-5798f48858-5x7pw.18ed23dd01d0551e",
+                "namespace": "lab3-o4",
+                "resourceVersion": "611",
+                "uid": "359e80dc-d562-4b27-aa63-3b9dc1e25bef"
+            },
+            "reason": "Created",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "lab3-o4-control-plane",
+            "source": {
+                "component": "kubelet",
+                "host": "lab3-o4-control-plane"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-01T13:20:58Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{enrolld}",
+                "kind": "Pod",
+                "name": "enrolld-5798f48858-5x7pw",
+                "namespace": "lab3-o4",
+                "resourceVersion": "596",
+                "uid": "d01222fa-7d22-4f5d-888a-465246d056fd"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-01T13:20:58Z",
+            "message": "Started container enrolld",
+            "metadata": {
+                "creationTimestamp": "2026-12-01T13:20:58Z",
+                "name": "enrolld-5798f48858-5x7pw.18ed23dd111a58b5",
+                "namespace": "lab3-o4",
+                "resourceVersion": "614",
+                "uid": "44a29187-49cc-4873-8288-a63eb77e279e"
+            },
+            "reason": "Started",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "lab3-o4-control-plane",
+            "source": {
+                "component": "kubelet",
+                "host": "lab3-o4-control-plane"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 25,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-01T13:20:59Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{enrolld}",
+                "kind": "Pod",
+                "name": "enrolld-5798f48858-5x7pw",
+                "namespace": "lab3-o4",
+                "resourceVersion": "596",
+                "uid": "d01222fa-7d22-4f5d-888a-465246d056fd"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-01T13:21:21Z",
+            "message": "Readiness probe failed: HTTP probe failed with statuscode: 503",
+            "metadata": {
+                "creationTimestamp": "2026-12-01T13:20:59Z",
+                "name": "enrolld-5798f48858-5x7pw.18ed23dd3fd737aa",
+                "namespace": "lab3-o4",
+                "resourceVersion": "703",
+                "uid": "fe6d20d2-e168-4e11-a9f9-0a6532de1b45"
+            },
+            "reason": "Unhealthy",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "lab3-o4-control-plane",
+            "source": {
+                "component": "kubelet",
+                "host": "lab3-o4-control-plane"
+            },
+            "type": "Warning"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 47,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-01T13:24:56Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{enrolld}",
+                "kind": "Pod",
+                "name": "enrolld-5798f48858-5x7pw",
+                "namespace": "lab3-o4",
+                "resourceVersion": "596",
+                "uid": "d01222fa-7d22-4f5d-888a-465246d056fd"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-01T13:26:00Z",
+            "message": "Readiness probe failed: Get \"http://10.244.0.7:8080/readyz\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)",
+            "metadata": {
+                "creationTimestamp": "2026-12-01T13:26:00Z",
+                "name": "enrolld-5798f48858-5x7pw.18ed2414714941a1",
+                "namespace": "lab3-o4",
+                "resourceVersion": "1231",
+                "uid": "0618e182-ca54-428a-9094-db6d6aa1baef"
+            },
+            "reason": "Unhealthy",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "lab3-o4-control-plane",
+            "source": {
+                "component": "kubelet",
+                "host": "lab3-o4-control-plane"
+            },
+            "type": "Warning"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-01T13:25:58Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "kind": "Pod",
+                "name": "enrolld-5798f48858-g9wfm",
+                "namespace": "lab3-o4",
+                "resourceVersion": "1211",
+                "uid": "2dc3bbfd-9f45-41ff-9f48-8690f8a74547"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-01T13:25:58Z",
+            "message": "Successfully assigned lab3-o4/enrolld-5798f48858-g9wfm to lab3-o4-control-plane",
+            "metadata": {
+                "creationTimestamp": "2026-12-01T13:25:58Z",
+                "name": "enrolld-5798f48858-g9wfm.18ed2422d4691e84",
+                "namespace": "lab3-o4",
+                "resourceVersion": "1216",
+                "uid": "aa6f15c9-ca36-49ee-8aa8-93685835eb7b"
+            },
+            "reason": "Scheduled",
+            "reportingComponent": "default-scheduler",
+            "reportingInstance": "",
+            "source": {
+                "component": "default-scheduler"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-01T13:25:59Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{enrolld}",
+                "kind": "Pod",
+                "name": "enrolld-5798f48858-g9wfm",
+                "namespace": "lab3-o4",
+                "resourceVersion": "1212",
+                "uid": "2dc3bbfd-9f45-41ff-9f48-8690f8a74547"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-01T13:25:59Z",
+            "message": "Container image \"lab3-enrolld:o4\" already present on machine",
+            "metadata": {
+                "creationTimestamp": "2026-12-01T13:25:59Z",
+                "name": "enrolld-5798f48858-g9wfm.18ed2422fb9cf3b4",
+                "namespace": "lab3-o4",
+                "resourceVersion": "1220",
+                "uid": "d0d50928-428d-453d-bd06-02d90d462886"
+            },
+            "reason": "Pulled",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "lab3-o4-control-plane",
+            "source": {
+                "component": "kubelet",
+                "host": "lab3-o4-control-plane"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-01T13:25:59Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{enrolld}",
+                "kind": "Pod",
+                "name": "enrolld-5798f48858-g9wfm",
+                "namespace": "lab3-o4",
+                "resourceVersion": "1212",
+                "uid": "2dc3bbfd-9f45-41ff-9f48-8690f8a74547"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-01T13:25:59Z",
+            "message": "Created container: enrolld",
+            "metadata": {
+                "creationTimestamp": "2026-12-01T13:25:59Z",
+                "name": "enrolld-5798f48858-g9wfm.18ed2422fe631391",
+                "namespace": "lab3-o4",
+                "resourceVersion": "1221",
+                "uid": "b58ba3bc-3e33-4423-a761-43de53738a43"
+            },
+            "reason": "Created",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "lab3-o4-control-plane",
+            "source": {
+                "component": "kubelet",
+                "host": "lab3-o4-control-plane"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-01T13:25:59Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{enrolld}",
+                "kind": "Pod",
+                "name": "enrolld-5798f48858-g9wfm",
+                "namespace": "lab3-o4",
+                "resourceVersion": "1212",
+                "uid": "2dc3bbfd-9f45-41ff-9f48-8690f8a74547"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-01T13:25:59Z",
+            "message": "Started container enrolld",
+            "metadata": {
+                "creationTimestamp": "2026-12-01T13:25:59Z",
+                "name": "enrolld-5798f48858-g9wfm.18ed24230ba9c57d",
+                "namespace": "lab3-o4",
+                "resourceVersion": "1222",
+                "uid": "f415afe4-d997-4ec2-9e4a-403fb7e5ffc4"
+            },
+            "reason": "Started",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "lab3-o4-control-plane",
+            "source": {
+                "component": "kubelet",
+                "host": "lab3-o4-control-plane"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 25,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-01T13:25:59Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{enrolld}",
+                "kind": "Pod",
+                "name": "enrolld-5798f48858-g9wfm",
+                "namespace": "lab3-o4",
+                "resourceVersion": "1212",
+                "uid": "2dc3bbfd-9f45-41ff-9f48-8690f8a74547"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-01T13:26:22Z",
+            "message": "Readiness probe failed: HTTP probe failed with statuscode: 503",
+            "metadata": {
+                "creationTimestamp": "2026-12-01T13:25:59Z",
+                "name": "enrolld-5798f48858-g9wfm.18ed24230f836dc5",
+                "namespace": "lab3-o4",
+                "resourceVersion": "1316",
+                "uid": "ec9aba4b-8b88-4c4a-bc1d-329874f0283f"
+            },
+            "reason": "Unhealthy",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "lab3-o4-control-plane",
+            "source": {
+                "component": "kubelet",
+                "host": "lab3-o4-control-plane"
+            },
+            "type": "Warning"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-01T13:28:13Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "kind": "Pod",
+                "name": "enrolld-5798f48858-pknb4",
+                "namespace": "lab3-o4",
+                "resourceVersion": "1631",
+                "uid": "134ff499-74cc-4ee7-badb-4066f9d1a953"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-01T13:28:13Z",
+            "message": "0/1 nodes are available: 1 Insufficient cpu. no new claims to deallocate, preemption: 0/1 nodes are available: 1 No preemption victims found for incoming pod.",
+            "metadata": {
+                "creationTimestamp": "2026-12-01T13:28:13Z",
+                "name": "enrolld-5798f48858-pknb4.18ed24424df18b82",
+                "namespace": "lab3-o4",
+                "resourceVersion": "1634",
+                "uid": "4241fbc4-c7e7-4a47-944d-352644701f7c"
+            },
+            "reason": "FailedScheduling",
+            "reportingComponent": "default-scheduler",
+            "reportingInstance": "",
+            "source": {
+                "component": "default-scheduler"
+            },
+            "type": "Warning"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-01T13:20:57Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "kind": "Pod",
+                "name": "enrolld-5798f48858-twxrf",
+                "namespace": "lab3-o4",
+                "resourceVersion": "590",
+                "uid": "d25149d8-992a-4ab2-9bca-920a303da435"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-01T13:20:57Z",
+            "message": "Successfully assigned lab3-o4/enrolld-5798f48858-twxrf to lab3-o4-control-plane",
+            "metadata": {
+                "creationTimestamp": "2026-12-01T13:20:57Z",
+                "name": "enrolld-5798f48858-twxrf.18ed23dcdd7d0455",
+                "namespace": "lab3-o4",
+                "resourceVersion": "601",
+                "uid": "c57ce378-8513-4b97-8066-bfa5523458b2"
+            },
+            "reason": "Scheduled",
+            "reportingComponent": "default-scheduler",
+            "reportingInstance": "",
+            "source": {
+                "component": "default-scheduler"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-01T13:20:58Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{enrolld}",
+                "kind": "Pod",
+                "name": "enrolld-5798f48858-twxrf",
+                "namespace": "lab3-o4",
+                "resourceVersion": "594",
+                "uid": "d25149d8-992a-4ab2-9bca-920a303da435"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-01T13:20:58Z",
+            "message": "Container image \"lab3-enrolld:o4\" already present on machine",
+            "metadata": {
+                "creationTimestamp": "2026-12-01T13:20:58Z",
+                "name": "enrolld-5798f48858-twxrf.18ed23dd0129f141",
+                "namespace": "lab3-o4",
+                "resourceVersion": "610",
+                "uid": "4a765b14-b3bf-4170-90ec-bda82f8a0822"
+            },
+            "reason": "Pulled",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "lab3-o4-control-plane",
+            "source": {
+                "component": "kubelet",
+                "host": "lab3-o4-control-plane"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-01T13:20:58Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{enrolld}",
+                "kind": "Pod",
+                "name": "enrolld-5798f48858-twxrf",
+                "namespace": "lab3-o4",
+                "resourceVersion": "594",
+                "uid": "d25149d8-992a-4ab2-9bca-920a303da435"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-01T13:20:58Z",
+            "message": "Created container: enrolld",
+            "metadata": {
+                "creationTimestamp": "2026-12-01T13:20:58Z",
+                "name": "enrolld-5798f48858-twxrf.18ed23dd0373718c",
+                "namespace": "lab3-o4",
+                "resourceVersion": "613",
+                "uid": "7c97b170-accf-4d08-9866-a9eae2a36d4d"
+            },
+            "reason": "Created",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "lab3-o4-control-plane",
+            "source": {
+                "component": "kubelet",
+                "host": "lab3-o4-control-plane"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-01T13:20:58Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{enrolld}",
+                "kind": "Pod",
+                "name": "enrolld-5798f48858-twxrf",
+                "namespace": "lab3-o4",
+                "resourceVersion": "594",
+                "uid": "d25149d8-992a-4ab2-9bca-920a303da435"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-01T13:20:58Z",
+            "message": "Started container enrolld",
+            "metadata": {
+                "creationTimestamp": "2026-12-01T13:20:58Z",
+                "name": "enrolld-5798f48858-twxrf.18ed23dd125ed919",
+                "namespace": "lab3-o4",
+                "resourceVersion": "616",
+                "uid": "768bd5f4-9d2c-4dcc-a40d-44832a891213"
+            },
+            "reason": "Started",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "lab3-o4-control-plane",
+            "source": {
+                "component": "kubelet",
+                "host": "lab3-o4-control-plane"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 25,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-01T13:20:59Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{enrolld}",
+                "kind": "Pod",
+                "name": "enrolld-5798f48858-twxrf",
+                "namespace": "lab3-o4",
+                "resourceVersion": "594",
+                "uid": "d25149d8-992a-4ab2-9bca-920a303da435"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-01T13:21:21Z",
+            "message": "Readiness probe failed: HTTP probe failed with statuscode: 503",
+            "metadata": {
+                "creationTimestamp": "2026-12-01T13:20:59Z",
+                "name": "enrolld-5798f48858-twxrf.18ed23dd4015f062",
+                "namespace": "lab3-o4",
+                "resourceVersion": "702",
+                "uid": "959b174f-3d38-4acd-955a-a994e321f25e"
+            },
+            "reason": "Unhealthy",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "lab3-o4-control-plane",
+            "source": {
+                "component": "kubelet",
+                "host": "lab3-o4-control-plane"
+            },
+            "type": "Warning"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 47,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-01T13:25:03Z",
+            "involvedObject": {
+                "apiVersion": "v1",
+                "fieldPath": "spec.containers{enrolld}",
+                "kind": "Pod",
+                "name": "enrolld-5798f48858-twxrf",
+                "namespace": "lab3-o4",
+                "resourceVersion": "594",
+                "uid": "d25149d8-992a-4ab2-9bca-920a303da435"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-01T13:25:59Z",
+            "message": "Readiness probe failed: Get \"http://10.244.0.6:8080/readyz\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)",
+            "metadata": {
+                "creationTimestamp": "2026-12-01T13:25:59Z",
+                "name": "enrolld-5798f48858-twxrf.18ed241612850438",
+                "namespace": "lab3-o4",
+                "resourceVersion": "1228",
+                "uid": "7a395d72-e095-4566-b5f4-7125fca24b38"
+            },
+            "reason": "Unhealthy",
+            "reportingComponent": "kubelet",
+            "reportingInstance": "lab3-o4-control-plane",
+            "source": {
+                "component": "kubelet",
+                "host": "lab3-o4-control-plane"
+            },
+            "type": "Warning"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-01T13:20:57Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "ReplicaSet",
+                "name": "enrolld-5798f48858",
+                "namespace": "lab3-o4",
+                "resourceVersion": "586",
+                "uid": "2288bc80-7124-4d7b-a194-2f0b6c865e00"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-01T13:20:57Z",
+            "message": "Created pod: enrolld-5798f48858-twxrf",
+            "metadata": {
+                "creationTimestamp": "2026-12-01T13:20:57Z",
+                "name": "enrolld-5798f48858.18ed23dcdbe69bb2",
+                "namespace": "lab3-o4",
+                "resourceVersion": "592",
+                "uid": "291344b9-06a5-47bd-8f9b-1772d53aa144"
+            },
+            "reason": "SuccessfulCreate",
+            "reportingComponent": "replicaset-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "replicaset-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-01T13:20:57Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "ReplicaSet",
+                "name": "enrolld-5798f48858",
+                "namespace": "lab3-o4",
+                "resourceVersion": "586",
+                "uid": "2288bc80-7124-4d7b-a194-2f0b6c865e00"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-01T13:20:57Z",
+            "message": "Created pod: enrolld-5798f48858-5x7pw",
+            "metadata": {
+                "creationTimestamp": "2026-12-01T13:20:57Z",
+                "name": "enrolld-5798f48858.18ed23dcdc7c6e9f",
+                "namespace": "lab3-o4",
+                "resourceVersion": "598",
+                "uid": "60417103-68fa-48f9-8312-2d79fca16f3c"
+            },
+            "reason": "SuccessfulCreate",
+            "reportingComponent": "replicaset-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "replicaset-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-01T13:25:58Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "ReplicaSet",
+                "name": "enrolld-5798f48858",
+                "namespace": "lab3-o4",
+                "resourceVersion": "1207",
+                "uid": "2288bc80-7124-4d7b-a194-2f0b6c865e00"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-01T13:25:58Z",
+            "message": "Created pod: enrolld-5798f48858-g9wfm",
+            "metadata": {
+                "creationTimestamp": "2026-12-01T13:25:58Z",
+                "name": "enrolld-5798f48858.18ed2422d3380d0b",
+                "namespace": "lab3-o4",
+                "resourceVersion": "1214",
+                "uid": "884995cb-b806-4366-a4ae-0160a4c7cab5"
+            },
+            "reason": "SuccessfulCreate",
+            "reportingComponent": "replicaset-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "replicaset-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-01T13:28:13Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "ReplicaSet",
+                "name": "enrolld-5798f48858",
+                "namespace": "lab3-o4",
+                "resourceVersion": "1626",
+                "uid": "2288bc80-7124-4d7b-a194-2f0b6c865e00"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-01T13:28:13Z",
+            "message": "Created pod: enrolld-5798f48858-pknb4",
+            "metadata": {
+                "creationTimestamp": "2026-12-01T13:28:13Z",
+                "name": "enrolld-5798f48858.18ed24424deb5e1a",
+                "namespace": "lab3-o4",
+                "resourceVersion": "1633",
+                "uid": "9d39aff4-b29b-4e2d-8c05-8ed13c7fbed3"
+            },
+            "reason": "SuccessfulCreate",
+            "reportingComponent": "replicaset-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "replicaset-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-01T13:20:57Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "Deployment",
+                "name": "enrolld",
+                "namespace": "lab3-o4",
+                "resourceVersion": "585",
+                "uid": "33406de7-6592-4d4a-b23e-acd098e4ff51"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-01T13:20:57Z",
+            "message": "Scaled up replica set enrolld-5798f48858 from 0 to 2",
+            "metadata": {
+                "creationTimestamp": "2026-12-01T13:20:57Z",
+                "name": "enrolld.18ed23dcdad03fe2",
+                "namespace": "lab3-o4",
+                "resourceVersion": "587",
+                "uid": "702e9734-f8a2-41ce-9442-1fc14ce36de8"
+            },
+            "reason": "ScalingReplicaSet",
+            "reportingComponent": "deployment-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "deployment-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-01T13:21:12Z",
+            "involvedObject": {
+                "apiVersion": "autoscaling/v2",
+                "kind": "HorizontalPodAutoscaler",
+                "name": "enrolld",
+                "namespace": "lab3-o4",
+                "resourceVersion": "607",
+                "uid": "ea8d5c39-0a5e-4ce8-a815-111041064dfd"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-01T13:21:12Z",
+            "message": "failed to get cpu utilization: unable to get metrics for resource cpu: no metrics returned from resource metrics API",
+            "metadata": {
+                "creationTimestamp": "2026-12-01T13:21:12Z",
+                "name": "enrolld.18ed23e060553673",
+                "namespace": "lab3-o4",
+                "resourceVersion": "672",
+                "uid": "e3fb5ec7-7341-4870-bd23-80e6780fcf22"
+            },
+            "reason": "FailedGetResourceMetric",
+            "reportingComponent": "horizontal-pod-autoscaler",
+            "reportingInstance": "",
+            "source": {
+                "component": "horizontal-pod-autoscaler"
+            },
+            "type": "Warning"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-01T13:21:12Z",
+            "involvedObject": {
+                "apiVersion": "autoscaling/v2",
+                "kind": "HorizontalPodAutoscaler",
+                "name": "enrolld",
+                "namespace": "lab3-o4",
+                "resourceVersion": "607",
+                "uid": "ea8d5c39-0a5e-4ce8-a815-111041064dfd"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-01T13:21:12Z",
+            "message": "invalid metrics (1 invalid out of 1), first error is: failed to get cpu resource metric value: failed to get cpu utilization: unable to get metrics for resource cpu: no metrics returned from resource metrics API",
+            "metadata": {
+                "creationTimestamp": "2026-12-01T13:21:12Z",
+                "name": "enrolld.18ed23e06098c77c",
+                "namespace": "lab3-o4",
+                "resourceVersion": "674",
+                "uid": "74fd45af-da28-4f99-86d6-161aa911ecde"
+            },
+            "reason": "FailedComputeMetricsReplicas",
+            "reportingComponent": "horizontal-pod-autoscaler",
+            "reportingInstance": "",
+            "source": {
+                "component": "horizontal-pod-autoscaler"
+            },
+            "type": "Warning"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 7,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-01T13:21:28Z",
+            "involvedObject": {
+                "apiVersion": "autoscaling/v2",
+                "kind": "HorizontalPodAutoscaler",
+                "name": "enrolld",
+                "namespace": "lab3-o4",
+                "resourceVersion": "673",
+                "uid": "ea8d5c39-0a5e-4ce8-a815-111041064dfd"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-01T13:25:43Z",
+            "message": "failed to get cpu utilization: did not receive metrics for targeted pods (pods might be unready)",
+            "metadata": {
+                "creationTimestamp": "2026-12-01T13:21:28Z",
+                "name": "enrolld.18ed23e3df367d61",
+                "namespace": "lab3-o4",
+                "resourceVersion": "1163",
+                "uid": "e01dc4d3-c994-47c5-9645-1e2e72db4252"
+            },
+            "reason": "FailedGetResourceMetric",
+            "reportingComponent": "horizontal-pod-autoscaler",
+            "reportingInstance": "",
+            "source": {
+                "component": "horizontal-pod-autoscaler"
+            },
+            "type": "Warning"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 7,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-01T13:21:28Z",
+            "involvedObject": {
+                "apiVersion": "autoscaling/v2",
+                "kind": "HorizontalPodAutoscaler",
+                "name": "enrolld",
+                "namespace": "lab3-o4",
+                "resourceVersion": "673",
+                "uid": "ea8d5c39-0a5e-4ce8-a815-111041064dfd"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-01T13:25:43Z",
+            "message": "invalid metrics (1 invalid out of 1), first error is: failed to get cpu resource metric value: failed to get cpu utilization: did not receive metrics for targeted pods (pods might be unready)",
+            "metadata": {
+                "creationTimestamp": "2026-12-01T13:21:28Z",
+                "name": "enrolld.18ed23e3df7ee322",
+                "namespace": "lab3-o4",
+                "resourceVersion": "1164",
+                "uid": "7a853df7-c5b1-4dba-b670-4935775316ee"
+            },
+            "reason": "FailedComputeMetricsReplicas",
+            "reportingComponent": "horizontal-pod-autoscaler",
+            "reportingInstance": "",
+            "source": {
+                "component": "horizontal-pod-autoscaler"
+            },
+            "type": "Warning"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-01T13:25:58Z",
+            "involvedObject": {
+                "apiVersion": "autoscaling/v2",
+                "kind": "HorizontalPodAutoscaler",
+                "name": "enrolld",
+                "namespace": "lab3-o4",
+                "resourceVersion": "1062",
+                "uid": "ea8d5c39-0a5e-4ce8-a815-111041064dfd"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-01T13:25:58Z",
+            "message": "New size: 3; reason: cpu resource utilization (percentage of request) above target",
+            "metadata": {
+                "creationTimestamp": "2026-12-01T13:25:58Z",
+                "name": "enrolld.18ed2422cffd3522",
+                "namespace": "lab3-o4",
+                "resourceVersion": "1208",
+                "uid": "fae8df82-1a42-4b7d-91e4-c01bc124fe27"
+            },
+            "reason": "SuccessfulRescale",
+            "reportingComponent": "horizontal-pod-autoscaler",
+            "reportingInstance": "",
+            "source": {
+                "component": "horizontal-pod-autoscaler"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-01T13:25:58Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "Deployment",
+                "name": "enrolld",
+                "namespace": "lab3-o4",
+                "resourceVersion": "1205",
+                "uid": "33406de7-6592-4d4a-b23e-acd098e4ff51"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-01T13:25:58Z",
+            "message": "Scaled up replica set enrolld-5798f48858 from 2 to 3",
+            "metadata": {
+                "creationTimestamp": "2026-12-01T13:25:58Z",
+                "name": "enrolld.18ed2422d1d3688f",
+                "namespace": "lab3-o4",
+                "resourceVersion": "1209",
+                "uid": "aa55f20a-e346-4cec-9dbf-9721e6b5c522"
+            },
+            "reason": "ScalingReplicaSet",
+            "reportingComponent": "deployment-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "deployment-controller"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-01T13:28:13Z",
+            "involvedObject": {
+                "apiVersion": "autoscaling/v2",
+                "kind": "HorizontalPodAutoscaler",
+                "name": "enrolld",
+                "namespace": "lab3-o4",
+                "resourceVersion": "1606",
+                "uid": "ea8d5c39-0a5e-4ce8-a815-111041064dfd"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-01T13:28:13Z",
+            "message": "New size: 4; reason: cpu resource utilization (percentage of request) above target",
+            "metadata": {
+                "creationTimestamp": "2026-12-01T13:28:13Z",
+                "name": "enrolld.18ed24424bc079c7",
+                "namespace": "lab3-o4",
+                "resourceVersion": "1628",
+                "uid": "b550d246-8b97-46ee-8da8-a943876ab6de"
+            },
+            "reason": "SuccessfulRescale",
+            "reportingComponent": "horizontal-pod-autoscaler",
+            "reportingInstance": "",
+            "source": {
+                "component": "horizontal-pod-autoscaler"
+            },
+            "type": "Normal"
+        },
+        {
+            "apiVersion": "v1",
+            "count": 1,
+            "eventTime": null,
+            "firstTimestamp": "2026-12-01T13:28:13Z",
+            "involvedObject": {
+                "apiVersion": "apps/v1",
+                "kind": "Deployment",
+                "name": "enrolld",
+                "namespace": "lab3-o4",
+                "resourceVersion": "1625",
+                "uid": "33406de7-6592-4d4a-b23e-acd098e4ff51"
+            },
+            "kind": "Event",
+            "lastTimestamp": "2026-12-01T13:28:13Z",
+            "message": "Scaled up replica set enrolld-5798f48858 from 3 to 4",
+            "metadata": {
+                "creationTimestamp": "2026-12-01T13:28:13Z",
+                "name": "enrolld.18ed24424c36402c",
+                "namespace": "lab3-o4",
+                "resourceVersion": "1629",
+                "uid": "5acfa12c-019d-49e4-988f-6216be931d0c"
+            },
+            "reason": "ScalingReplicaSet",
+            "reportingComponent": "deployment-controller",
+            "reportingInstance": "",
+            "source": {
+                "component": "deployment-controller"
+            },
+            "type": "Normal"
+        }
+    ],
+    "kind": "List",
+    "metadata": {
+        "resourceVersion": ""
+    }
+}
