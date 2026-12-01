@@ -1,0 +1,6 @@
+ExecStart={ path=/usr/bin/taskset ; argv[]=/usr/bin/taskset -c 1 /home/ubuntu/lab3-o1-guide/bin/enrolld -addr 127.0.0.1:8081 -data /home/ubuntu/lab3-o1-guide/data/o1-guide-limit170-10 -report-max 0 ; ignore_errors=no ; start_time=[Tue 2026-12-01 21:36:01 CST] ; stop_time=[n/a] ; pid=1485876 ; code=(null) ; status=0/0 }
+ControlGroup=/user.slice/user-1000.slice/user@1000.service/app.slice/lab3-o1-guide.service
+CPUQuotaPerSecUSec=1s
+MemoryMax=209715200
+MemorySwapMax=0
+Environment=GOGC=100 GOMEMLIMIT=170MiB

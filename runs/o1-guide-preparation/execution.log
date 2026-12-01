@@ -1,0 +1,192 @@
+Running as unit: lab3-o1-guide.service; invocation ID: 2afd2a894dad4a8ba0729dbd73b1a53b
+== loadgen（结果写进 runs/o1-guide-default-10/）
+loadgen：GET http://127.0.0.1:8081/api/report?mb=8&ms=500，2 个阶段共 50s，到达过程 poisson，超时 2s，GOMAXPROCS=1
+阶段 1/2：目标 0 请求/秒，已发出 0，已成功 0，在途 0，压测机 CPU 0%
+阶段 2/2：目标 10 请求/秒，已发出 373，已成功 367，在途 6，压测机 CPU 0%
+等待在途的 6 个请求结束（最多 2s）…
+step  target_rps  sent   ok  error_rate  mean_ms  p50_ms  p99_ms  max_ms  slo_good  lag_p99_ms  gen_cpu_pct  
+   1           0     0    0                                                                               0  
+   2          10   373  373      0.0000   503.00  502.19  507.21  511.34    1.0000        1.06            0  
+ all               373  373      0.0000   503.00  502.19  507.21  511.34    1.0000        1.06            0  
+== 按阶段查询 Prometheus
+提醒：窗口只有 5s。抓取间隔为 5 s 时，窗口太短 rate() 可能拿不到两个样本；阶段至少 30 s
+提醒：窗口只有 5s。抓取间隔为 5 s 时，窗口太短 rate() 可能拿不到两个样本；阶段至少 30 s
+-- red.csv
+step  target_rps  server_rps  server_error_rate  server_p99_ms  server_mean_ms  inflight_avg  cpu_ms_per_req  sched_wait_p99_ms  gomaxprocs  cg_limit_cores  cg_cpu_cores  throttle_ratio  throttled_s_per_s  mem_limit_mb  mem_current_max_mb  rss_max_mb  heap_max_mb  report_inflight_max  gc_per_s
+1     0           -           -                  -              -               0             -               0.0099             1           1               0.00078475    0               0                  200           3.17969             8.85156     1.57181      0                    0
+2     10          9.26471     0                  995            502.101         4.54286       2.08627         8.88333            1           1               0.0193281     0               0                  200           179.023             184.668     121.362      9                    1.70588
+-- use.csv
+step  target_rps  svc_cpu_busy  all_cpu_busy  cpu_steal  cpu_iowait  procs_running_avg  cpu_psi_some  mem_available_min_mb  swap_in_per_s  disk_w_per_s  disk_wkb_per_s  disk_w_await_ms  disk_f_per_s  disk_f_await_ms  disk_aqu_sz  disk_util
+1     0           -             -             -          -           3                  -             2162.05               -              -             -               -                -             -                -            -
+2     10          0.029         0.0251667     0          0.0005      1.14286            0.0117815     2013.07               0              11.2          57.2            0.657738         0.4           0                0.00736667   0.00133333
+完成：runs/o1-guide-default-10
+=== Completed o1-guide-default-10 ===
+Result=success
+NRestarts=0
+ExecMainCode=0
+ExecMainStatus=0
+MemoryPeak=189718528
+MemorySwapPeak=0
+ActiveState=active
+Running as unit: lab3-o1-guide.service; invocation ID: 2881c371adbe49e3a56976daeb1fac6a
+== loadgen（结果写进 runs/o1-guide-limit170-10/）
+loadgen：GET http://127.0.0.1:8081/api/report?mb=8&ms=500，2 个阶段共 50s，到达过程 poisson，超时 2s，GOMAXPROCS=1
+阶段 1/2：目标 0 请求/秒，已发出 0，已成功 0，在途 0，压测机 CPU 0%
+阶段 2/2：目标 10 请求/秒，已发出 373，已成功 367，在途 6，压测机 CPU 0%
+等待在途的 6 个请求结束（最多 2s）…
+step  target_rps  sent   ok  error_rate  mean_ms  p50_ms  p99_ms  max_ms  slo_good  lag_p99_ms  gen_cpu_pct  
+   1           0     0    0                                                                               0  
+   2          10   373  373      0.0000   502.93  502.20  508.27  513.96    1.0000        1.06            0  
+ all               373  373      0.0000   502.93  502.20  508.27  513.96    1.0000        1.06            0  
+== 按阶段查询 Prometheus
+提醒：窗口只有 5s。抓取间隔为 5 s 时，窗口太短 rate() 可能拿不到两个样本；阶段至少 30 s
+提醒：窗口只有 5s。抓取间隔为 5 s 时，窗口太短 rate() 可能拿不到两个样本；阶段至少 30 s
+-- red.csv
+step  target_rps  server_rps  server_error_rate  server_p99_ms  server_mean_ms  inflight_avg  cpu_ms_per_req  sched_wait_p99_ms  gomaxprocs  cg_limit_cores  cg_cpu_cores  throttle_ratio  throttled_s_per_s  mem_limit_mb  mem_current_max_mb  rss_max_mb  heap_max_mb  report_inflight_max  gc_per_s
+1     0           -           -                  -              -               0             -               0.9925             1           1               0.00087675    0               0                  200           3.24609             8.93359     1.63959      0                    0
+2     10          9.14706     0                  995            502.043         4.51429       2.00912         9.26667            1           1               0.0183794     0               0                  200           164.727             170.152     121.362      8                    1.70588
+-- use.csv
+step  target_rps  svc_cpu_busy  all_cpu_busy  cpu_steal  cpu_iowait  procs_running_avg  cpu_psi_some  mem_available_min_mb  swap_in_per_s  disk_w_per_s  disk_wkb_per_s  disk_w_await_ms  disk_f_per_s  disk_f_await_ms  disk_aqu_sz  disk_util
+1     0           -             -             -          -           2                  -             2114.4                -              -             -               -                -             -                -            -
+2     10          0.0333333     0.029         0          0.001       1.57143            0.0128775     1977.13               0              11.8333       61.7333         1.22535          0.433333      0.0769231        0.0145333    0.00223333
+完成：runs/o1-guide-limit170-10
+=== Completed o1-guide-limit170-10 ===
+Result=success
+NRestarts=0
+ExecMainCode=0
+ExecMainStatus=0
+MemoryPeak=172941312
+MemorySwapPeak=0
+ActiveState=active
+Running as unit: lab3-o1-guide.service; invocation ID: 998f03308b894a59bd7075a7c3c906e6
+== loadgen（结果写进 runs/o1-guide-default-20/）
+loadgen：GET http://127.0.0.1:8081/api/report?mb=8&ms=500，2 个阶段共 50s，到达过程 poisson，超时 2s，GOMAXPROCS=1
+阶段 1/2：目标 0 请求/秒，已发出 0，已成功 0，在途 0，压测机 CPU 0%
+阶段 2/2：目标 20 请求/秒，已发出 795，已成功 10，在途 0，压测机 CPU 0%
+等待在途的 0 个请求结束（最多 2s）…
+step  target_rps  sent  ok  error_rate  mean_ms  p50_ms  p99_ms  max_ms  slo_good  lag_p99_ms  gen_cpu_pct  
+   1           0     0   0                                                                               0  
+   2          20   795  10      0.9874   506.68  506.38  509.47  509.47    0.0126        1.06            0  
+ all               795  10      0.9874   506.68  506.38  509.47  509.47    0.0126        1.06            0  
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+警告：结束时取不到 /metrics
+== 按阶段查询 Prometheus
+提醒：窗口只有 5s。抓取间隔为 5 s 时，窗口太短 rate() 可能拿不到两个样本；阶段至少 30 s
+提醒：窗口只有 5s。抓取间隔为 5 s 时，窗口太短 rate() 可能拿不到两个样本；阶段至少 30 s
+-- red.csv
+step  target_rps  server_rps  server_error_rate  server_p99_ms  server_mean_ms  inflight_avg  cpu_ms_per_req  sched_wait_p99_ms  gomaxprocs  cg_limit_cores  cg_cpu_cores  throttle_ratio  throttled_s_per_s  mem_limit_mb  mem_current_max_mb  rss_max_mb  heap_max_mb  report_inflight_max  gc_per_s
+1     0           -           -                  -              -               0             -               0.993333           1           1               0.00080675    0               0                  200           3.17969             8.88672     1.62457      0                    0
+2     20          -           -                  -              -               -             -               -                  -           -               -             -               -                  -             -                   -           -            -                    -
+-- use.csv
+step  target_rps  svc_cpu_busy  all_cpu_busy  cpu_steal  cpu_iowait   procs_running_avg  cpu_psi_some  mem_available_min_mb  swap_in_per_s  disk_w_per_s  disk_wkb_per_s  disk_w_await_ms  disk_f_per_s  disk_f_await_ms  disk_aqu_sz  disk_util
+1     0           -             -             -          -            1                  -             2121.64               -              -             -               -                -             -                -            -
+2     20          0.021         0.024         0          0.000333333  1.57143            0.00647107    2117.58               0              17.8667       109.6           0.940299         0.333333      0.1              0.0167667    0.0015
+完成：runs/o1-guide-default-20
+=== Completed o1-guide-default-20 ===
+Result=oom-kill
+NRestarts=0
+ExecMainCode=2
+ExecMainStatus=9
+MemoryPeak=2940928
+MemorySwapPeak=0
+ActiveState=failed
+Running as unit: lab3-o1-guide.service; invocation ID: e2289af1476f4d91b26448c0a31dfdd8
+== loadgen（结果写进 runs/o1-guide-limit170-20/）
+loadgen：GET http://127.0.0.1:8081/api/report?mb=8&ms=500，2 个阶段共 50s，到达过程 poisson，超时 2s，GOMAXPROCS=1
+阶段 1/2：目标 0 请求/秒，已发出 0，已成功 0，在途 0，压测机 CPU 0%
+阶段 2/2：目标 20 请求/秒，已发出 795，已成功 780，在途 15，压测机 CPU 0%
+等待在途的 15 个请求结束（最多 2s）…
+step  target_rps  sent   ok  error_rate  mean_ms  p50_ms  p99_ms  max_ms  slo_good  lag_p99_ms  gen_cpu_pct  
+   1           0     0    0                                                                               0  
+   2          20   795  795      0.0000   502.42  502.03  507.53  509.09    1.0000        1.05            0  
+ all               795  795      0.0000   502.42  502.03  507.53  509.09    1.0000        1.05            0  
+== 按阶段查询 Prometheus
+提醒：窗口只有 5s。抓取间隔为 5 s 时，窗口太短 rate() 可能拿不到两个样本；阶段至少 30 s
+提醒：窗口只有 5s。抓取间隔为 5 s 时，窗口太短 rate() 可能拿不到两个样本；阶段至少 30 s
+-- red.csv
+step  target_rps  server_rps  server_error_rate  server_p99_ms  server_mean_ms  inflight_avg  cpu_ms_per_req  sched_wait_p99_ms  gomaxprocs  cg_limit_cores  cg_cpu_cores  throttle_ratio  throttled_s_per_s  mem_limit_mb  mem_current_max_mb  rss_max_mb  heap_max_mb  report_inflight_max  gc_per_s
+1     0           -           -                  -              -               0             -               0.993333           1           1               0.0008215     0               0                  200           3.23828             8.91797     1.63959      0                    0
+2     20          19.7647     0                  995            501.496         9.71429       1.3617          5.46               1           1               0.0269141     0               0                  200           164.961             170.332     153.449      18                   4
+-- use.csv
+step  target_rps  svc_cpu_busy  all_cpu_busy  cpu_steal  cpu_iowait   procs_running_avg  cpu_psi_some  mem_available_min_mb  swap_in_per_s  disk_w_per_s  disk_wkb_per_s  disk_w_await_ms  disk_f_per_s  disk_f_await_ms  disk_aqu_sz  disk_util
+1     0           -             -             -          -            2                  -             2134.21               -              -             -               -                -             -                -            -
+2     20          0.053         0.0436667     0          0.000833333  2                  0.0204636     1969.04               0              16.3333       87.7333         0.959184         0.4           0.0833333        0.0156667    0.00246667
+完成：runs/o1-guide-limit170-20
+=== Completed o1-guide-limit170-20 ===
+Result=success
+NRestarts=0
+ExecMainCode=0
+ExecMainStatus=0
+MemoryPeak=189681664
+MemorySwapPeak=0
+ActiveState=active
+Running as unit: lab3-o1-guide.service; invocation ID: 222c19619a864025b4e1972b011a0ec4
+== loadgen（结果写进 runs/o1-guide-default-30/）
+loadgen：GET http://127.0.0.1:8081/api/report?mb=8&ms=500，2 个阶段共 50s，到达过程 poisson，超时 2s，GOMAXPROCS=1
+阶段 1/2：目标 0 请求/秒，已发出 0，已成功 0，在途 0，压测机 CPU 0%
+阶段 2/2：目标 30 请求/秒，已发出 1202，已成功 4，在途 1，压测机 CPU 0%
+等待在途的 1 个请求结束（最多 2s）…
+step  target_rps  sent  ok  error_rate  mean_ms  p50_ms  p99_ms  max_ms  slo_good  lag_p99_ms  gen_cpu_pct  
+   1           0     0   0                                                                               0  
+   2          30  1202   4      0.9967   506.73  506.54  507.05  507.05    0.0033        1.06            0  
+ all              1202   4      0.9967   506.73  506.54  507.05  507.05    0.0033        1.06            0  
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+警告：结束时取不到 /metrics
+== 按阶段查询 Prometheus
+提醒：窗口只有 5s。抓取间隔为 5 s 时，窗口太短 rate() 可能拿不到两个样本；阶段至少 30 s
+提醒：窗口只有 5s。抓取间隔为 5 s 时，窗口太短 rate() 可能拿不到两个样本；阶段至少 30 s
+-- red.csv
+step  target_rps  server_rps  server_error_rate  server_p99_ms  server_mean_ms  inflight_avg  cpu_ms_per_req  sched_wait_p99_ms  gomaxprocs  cg_limit_cores  cg_cpu_cores  throttle_ratio  throttled_s_per_s  mem_limit_mb  mem_current_max_mb  rss_max_mb  heap_max_mb  report_inflight_max  gc_per_s
+1     0           -           -                  -              -               0             -               0.0099             1           1               0.00076225    0               0                  200           3.16016             8.86328     1.61676      0                    0
+2     30          -           -                  -              -               -             -               -                  -           -               -             -               -                  -             -                   -           -            -                    -
+-- use.csv
+step  target_rps  svc_cpu_busy  all_cpu_busy  cpu_steal  cpu_iowait  procs_running_avg  cpu_psi_some  mem_available_min_mb  swap_in_per_s  disk_w_per_s  disk_wkb_per_s  disk_w_await_ms  disk_f_per_s  disk_f_await_ms  disk_aqu_sz  disk_util
+1     0           -             -             -          -           1                  -             2119.73               -              -             -               -                -             -                -            -
+2     30          0.0183333     0.0213333     0          0.0005      1.14286            0.00494657    2115.84               0              12.9333       71.3333         0.778351         0.4           0                0.0100667    0.0015
+完成：runs/o1-guide-default-30
+=== Completed o1-guide-default-30 ===
+Result=oom-kill
+NRestarts=0
+ExecMainCode=2
+ExecMainStatus=9
+MemoryPeak=2764800
+MemorySwapPeak=0
+ActiveState=failed
+Running as unit: lab3-o1-guide.service; invocation ID: a5c3e8c7f4e448a1bd2d902727054b97
+== loadgen（结果写进 runs/o1-guide-limit170-30/）
+loadgen：GET http://127.0.0.1:8081/api/report?mb=8&ms=500，2 个阶段共 50s，到达过程 poisson，超时 2s，GOMAXPROCS=1
+阶段 1/2：目标 0 请求/秒，已发出 0，已成功 0，在途 0，压测机 CPU 0%
+阶段 2/2：目标 30 请求/秒，已发出 1202，已成功 214，在途 1，压测机 CPU 1%
+等待在途的 1 个请求结束（最多 2s）…
+step  target_rps  sent   ok  error_rate  mean_ms  p50_ms  p99_ms  max_ms  slo_good  lag_p99_ms  gen_cpu_pct  
+   1           0     0    0                                                                               0  
+   2          30  1202  214      0.8220   503.53  502.47  509.86  512.36    0.1780        1.06            1  
+ all              1202  214      0.8220   503.53  502.47  509.86  512.36    0.1780        1.06            1  
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+警告：结束时取不到 /metrics
+== 按阶段查询 Prometheus
+提醒：窗口只有 5s。抓取间隔为 5 s 时，窗口太短 rate() 可能拿不到两个样本；阶段至少 30 s
+提醒：窗口只有 5s。抓取间隔为 5 s 时，窗口太短 rate() 可能拿不到两个样本；阶段至少 30 s
+-- red.csv
+step  target_rps  server_rps  server_error_rate  server_p99_ms  server_mean_ms  inflight_avg  cpu_ms_per_req  sched_wait_p99_ms  gomaxprocs  cg_limit_cores  cg_cpu_cores  throttle_ratio  throttled_s_per_s  mem_limit_mb  mem_current_max_mb  rss_max_mb  heap_max_mb  report_inflight_max  gc_per_s
+1     0           -           -                  -              -               0             -               0.0099             1           1               0.00081075    0               0                  200           3.26953             8.94922     1.63959      0                    0
+2     30          2.93321     0                  995            501.715         14            1.60832         4.63143            1           1               0.0047127     0               0                  200           167.605             172.926     153.495      18                   0.482171
+-- use.csv
+step  target_rps  svc_cpu_busy  all_cpu_busy  cpu_steal  cpu_iowait  procs_running_avg  cpu_psi_some  mem_available_min_mb  swap_in_per_s  disk_w_per_s  disk_wkb_per_s  disk_w_await_ms  disk_f_per_s  disk_f_await_ms  disk_aqu_sz  disk_util
+1     0           -             -             -          -           1                  -             2134.04               -              -             -               -                -             -                -            -
+2     30          0.0196667     0.0213333     0          0.00116667  2.28571            0.00955407    1953.81               0              19.0667       104.667         1.56818          0.666667      0.1              0.0299667    0.00183333
+完成：runs/o1-guide-limit170-30
+=== Completed o1-guide-limit170-30 ===
+Result=oom-kill
+NRestarts=0
+ExecMainCode=2
+ExecMainStatus=9
+MemoryPeak=2813952
+MemorySwapPeak=0
+ActiveState=failed
+提醒：窗口只有 5s。抓取间隔为 5 s 时，窗口太短 rate() 可能拿不到两个样本；阶段至少 30 s
+提醒：窗口只有 5s。抓取间隔为 5 s 时，窗口太短 rate() 可能拿不到两个样本；阶段至少 30 s
+提醒：窗口只有 5s。抓取间隔为 5 s 时，窗口太短 rate() 可能拿不到两个样本；阶段至少 30 s
+提醒：窗口只有 5s。抓取间隔为 5 s 时，窗口太短 rate() 可能拿不到两个样本；阶段至少 30 s
+提醒：窗口只有 5s。抓取间隔为 5 s 时，窗口太短 rate() 可能拿不到两个样本；阶段至少 30 s
+提醒：窗口只有 5s。抓取间隔为 5 s 时，窗口太短 rate() 可能拿不到两个样本；阶段至少 30 s

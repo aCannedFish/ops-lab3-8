@@ -1,0 +1,3 @@
+step,target_rps,gc_per_s,gc_cpu_cores,process_cpu_cores,gc_cpu_fraction,heap_max_mb,rss_max_mb
+1,0,0,0,0.00078375,0,1.57181,8.85156
+2,10,1.70588,0.000653074,0.0193287,0.0337878,121.362,184.668

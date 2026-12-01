@@ -336,13 +336,12 @@ D2 中三台均分读请求，每次泄漏 16 KiB，内存上限同为 64 MiB，
 
 | 选做 | 完成情况与证据 |
 |---|---|
-| O1 GOMEMLIMIT | 已完成本轮对照与分析：测量前预测 `runs/o1-preparation/prediction.md`；证据及交接 `runs/o1-preparation/summary.md`；总表 `runs/o1-preparation/comparison.csv`。默认 GC 的 10/20/30 请求/秒基线在 `runs/a3-default-*`，GOMEMLIMIT=160MiB 的对应组及 60 请求/秒边界在 `runs/o1-limit160-*`。200MiB cgroup 下，20 请求/秒由默认组 OOM 改善为 795/795 成功，30 与 60 请求/秒仍 OOM，验证软上限无法约束过大的活跃集。使用已验证限额生效的用户级 systemd；内核日志权限限制见汇总。 |
+| O1 GOMEMLIMIT | 已完成本轮对照与分析：测量前预测 `runs/o1-preparation/prediction.md`；证据及交接 `runs/o1-preparation/summary.md`；总表 `runs/o1-preparation/comparison.csv`。默认 GC 的 10/20/30 请求/秒基线在 `runs/a3-default-*`，GOMEMLIMIT=160MiB 的对应组及 60 请求/秒边界在 `runs/o1-limit160-*`。200MiB cgroup 下，20 请求/秒由默认组 OOM 改善为 795/795 成功，30 与 60 请求/秒仍 OOM，验证软上限无法约束过大的活跃集。使用已验证限额生效的用户级 systemd；内核日志权限限制见汇总。按指导书用 170 MiB 补测，20 请求/秒同样从 OOM 改善至 795/795 成功，30 请求/秒仍 OOM；GC 成本及原始数据见 `runs/o1-guide-preparation/summary.md`。 |
 | O2 两层伸缩 | 同一负载下模拟节点有空位与等 240 秒再加节点。爬升到首台新增实例就绪从 119.2 秒延至 359.4 秒，缺口从 100 秒增至 336 秒。见 `runs/o2-preparation/summary.md`。 |
 | O3 扩错层 | 同一块 ext4 云盘上，对每笔写入都执行 `fsync`，比较固定 1 台、固定 4 台与反应式伸缩。无 OOM 的补测中，峰值成功吞吐分别为 680.5、2,197.2、1,590.3 TPS；各实例写不同文件，增加并行提交有收益，但未测到共享磁盘的最终上限。见 `runs/o3-preparation/summary.md`。 |
 | O4 Kubernetes 的 HPA | 在单节点 kind 用 CPU HPA 重跑 B2。HPA 先后请求 3 和 4 个副本，但第 4 个因节点 CPU 不足一直 Pending；客户端缺口为 227 秒。配置、事件及与 B2 的对照见 `runs/o4-preparation/summary.md`。 |
 | O5 换负载均衡器 | 已对比 HAProxy 与 lbd 的主动探针并重做 C1、C3。两者都能在数秒内发现停止和卡住，都未主动摘除仍就绪的降配实例；lbd 的被动探针能摘除该离群实例，但本轮全程 p99 未降低。见 `runs/o5-preparation/summary.md`。 |
 | O6 两台主机 | 已在 `se-devops`、`se-devops2` 上完成两轮同机、两轮同 VPC 跨机对照。后端留在第一台，跨机组将 loadgen 和 lbd 移到第二台。跨机 p50 高 0.59–0.77 ms，与内网 RTT 同量级；每轮 3,190 个请求均成功，未观察到吞吐下降。预测、原始数据索引和局限见 `runs/o6-preparation/summary.md`。 |
-| O7 迁移到小组项目 | <未做 / 仓库链接、做了什么、结论> |
 
 ## 8. 成员分工
 

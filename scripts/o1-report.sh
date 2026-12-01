@@ -2,9 +2,13 @@
 # 在已有 Prometheus/node_exporter 的实验主机上运行 A3/O1；无需 root。
 set -euo pipefail
 cd "$(dirname "$0")/.."
-mkdir -p runs/o1-preparation
-exec > >(tee -a runs/o1-preparation/execution.log) 2>&1
-unit=lab3-a
+case ${1:-} in
+  '') prep=runs/o1-preparation; unit=lab3-a ;;
+  --guide-170) prep=runs/o1-guide-preparation; unit=lab3-o1-guide ;;
+  *) echo 'usage: o1-report.sh [--guide-170]' >&2; exit 2 ;;
+esac
+mkdir -p "$prep"
+exec > >(tee -a "$prep/execution.log") 2>&1
 cg=""
 watcher=""
 cleanup() {
@@ -74,7 +78,17 @@ PY
   echo "=== Completed $name ==="
   cat "$dir/unit-end.txt"
 }
-for rate in 10 20 30; do run_case "a3-default-$rate" 200M '' 0 "$rate"; done
-for rate in 10 20 30; do run_case "o1-limit160-$rate" 200M 160MiB 0 "$rate"; done
-run_case o1-limit160-overload 200M 160MiB 0 60
-date -Iseconds >runs/o1-preparation/completed.txt
+if [[ ${1:-} == --guide-170 ]]; then
+  for rate in 10 20 30; do
+    run_case "o1-guide-default-$rate" 200M '' 0 "$rate"
+    run_case "o1-guide-limit170-$rate" 200M 170MiB 0 "$rate"
+  done
+  for dir in runs/o1-guide-{default,limit170}-{10,20,30}; do
+    bin/promsteps -steps "$dir/steps.csv" -queries deploy/queries-o1.txt -var route=/api/report -var slo=1 >"$dir/gc.csv"
+  done
+else
+  for rate in 10 20 30; do run_case "a3-default-$rate" 200M '' 0 "$rate"; done
+  for rate in 10 20 30; do run_case "o1-limit160-$rate" 200M 160MiB 0 "$rate"; done
+  run_case o1-limit160-overload 200M 160MiB 0 60
+fi
+date -Iseconds >"$prep/completed.txt"

@@ -1,0 +1,35 @@
+名字: o1-guide-limit170-10
+开始: 2026-12-01T21:36:02+08:00
+主机: Linux 6.8.0-146-generic x86_64
+CPU: 2 个逻辑核；General Purpose Processor
+内存: 3531 MiB，available 2128 MiB
+数据目录: data/o1-guide-limit170-10 → /dev/vda1（ext4），统计的磁盘: vda
+enrolld: pid 1485876，绑定的核 1
+loadgen: 绑定的核 0
+接口: /api/report；SLO 阈值 1s
+promsteps 变量: route=/api/report slo=1 cpus=1 disk=vda
+仓库提交: 无，未提交的改动 0 处
+压测命令: bin/loadgen '-url' 'http://127.0.0.1:8081/api/report?mb=8&ms=500' '-plan' '0@10s,10@40s' '-seed' '1' '-timeout' '2s' '-stop-below' '0' '-timeline' 'runs/o1-guide-limit170-10/timeline.csv'
+enrolld /config:
+{
+  "addr": "127.0.0.1:8081",
+  "version": "v1",
+  "work": 200000,
+  "pool": 32,
+  "db_ms": 2,
+  "pool_timeout": "1s",
+  "sync": "each",
+  "sync_interval": "1s",
+  "data": "/home/ubuntu/lab3-o1-guide/data/o1-guide-limit170-10",
+  "warmup": "0s",
+  "drain_delay": "2s",
+  "report_max": 0,
+  "leak_kb": 0,
+  "cgroup": "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/lab3-o1-guide.service",
+  "go_version": "go1.27.4-X:nodwarf5",
+  "gomaxprocs": 1,
+  "gogc": "100",
+  "gomemlimit": "170MiB",
+  "pid": 1485876,
+  "started": "2026-12-01T21:36:01+08:00"
+}
