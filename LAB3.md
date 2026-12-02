@@ -18,7 +18,19 @@
 | Go、Prometheus、node_exporter | Go 1.26.9；Prometheus 3.13.4；node_exporter 1.12.1（`runs/task0-environment/summary.md`） |
 | 分核 | 后续实例：CPU 1；loadgen、lbd、scaler、Prometheus、node_exporter：CPU 0（`runs/task0-environment/summary.md`） |
 
-**本组分核与复跑约定。** 按 `lab3.html` 的 2 vCPU 行取值：监控、loadgen、lbd 和 scaler 用 CPU 0（`GEN_CPUS=0`），B～D 的 enrolld 实例用 CPU 1（`scaler -cpus 1`）；A 的单实例可用两个核。复跑按 `lab3.html` 的顺序，从仓库根目录执行原命令并换成本组参数；直接使用指导书中的 `scripts/run.sh`、`scripts/run3.sh` 等工具，不需要额外的复跑脚本。A～D 的复跑命令使用 `-repro` 后缀，避免覆盖报告引用的 `runs/`；如果该后缀的目录也已存在，换一个新名字。终端 A 的监控启动命令为：
+**任务 0：环境与复跑约定。** 在实验主机的仓库根目录执行以下命令（需 Go、systemd、cgroup v2 和实验 2 的监控工具）。本组只有 2 个 vCPU：终端 A 的监控、B 的 lbd、C 的 scaler 和 D 的 loadgen 都绑 CPU 0；B～D 的实例绑 CPU 1，A 的单实例可用两个核。下文直接运行二进制和系统命令，不调用复跑脚本。
+
+```bash
+make build test
+stat -fc %T /sys/fs/cgroup; cat /sys/fs/cgroup/cgroup.controllers
+systemctl --version | head -1; lscpu; free -m; swapon --show; uname -r
+# 如果本仓库尚无 tools/，从实验 2 的安装目录复制
+cp -rn ~/lab2/tools .
+```
+
+在**终端 D** 先执行一次 `OUT=$(mktemp -d "$PWD/runs/repro-XXXXXX"); echo "$OUT"`。每轮的 `r` 指向其独立子目录，保留阶段和逐秒 CSV，不覆盖原测记录。若单独重做一轮，先新建 OUT。以下命令不会自动归档日志；需要核对 B～D 的伸缩事件时，每轮结束后、停止服务前，将该轮生成的 `data/instances.csv`、`data/decisions.csv` 和 `data/lbd-events.csv` 复制到 `"$r/"`，再执行 `bin/lab3sum -dir "$r" -slo 0.2`。
+
+终端 A 启动监控，保持运行：
 
 ```bash
 mkdir -p data
@@ -32,6 +44,11 @@ taskset -c 0 tools/prometheus --config.file=deploy/prometheus.yml \
 ### 2.1 A1 配额算术
 
 预测（测量之前写）：配额 0.5 核、周期 100 ms 时，1 个和 2 个线程跑满，每个线程每个周期运行多久、被停多久？本机上 enrolld 的 GOMAXPROCS 会是几，为什么？配额预算为每 100 ms 共 50 ms CPU 时间。1 个忙线程预计运行 50 ms、被停 50 ms；2 个线程分别在两个核上同时忙时，每个预计运行 25 ms、被停 75 ms。本机有 2 个 vCPU，未设置 GOMAXPROCS，预计 Go 1.26.9 的 GOMAXPROCS 为 2。 预测原文见 `runs/a-preparation/predictions.md`。
+
+```bash
+sudo systemd-run --quiet --scope -p CPUQuota=50% bin/enrolld -burn 1 -for 10s
+sudo systemd-run --quiet --scope -p CPUQuota=50% bin/enrolld -burn 2 -for 10s
+```
 
 两次 `-burn` 的输出（`runs/a1-burn/burn-1.txt`、`burn-2.txt`）：
 
@@ -69,32 +86,36 @@ throttle_ratio      rate(cgroup_cpu_throttled_periods_total{job="enrolld"}[${win
 
 **本组参数与复跑命令。** 用实测 `4.26579 ms/请求` 代入 `R = round(400 / 4.26579) = 94`。100% 基线的 `30,60` 不含 94，因此另跑一次 100% 配额、`94,94`，作为同负载对照。改法一用该对照较高的阶段平均用量 `0.417873` 核估计峰值，`ceil(100 × 0.417873 / 0.7) = 60`，取 `CPUQuota=60%`；改法二重新启动，取 `CPUQuota=50%`、`GOMAXPROCS=1`。用量见 `runs/a2-q100/red.csv`，选参记录见 `runs/a-preparation/a2-fixes.md`。
 
-以下各次负载均在 `lab3-a` 的 `/readyz` 返回成功后开始；服务以当前普通用户运行，使同一用户的 `scripts/run.sh` 能检查进程（原测用户为 `ubuntu`，见 `runs/a-preparation/summary.md`）。
+以下各次启动后，先用 `curl -fsS 127.0.0.1:8081/readyz` 确认就绪。每轮压测后可查询该轮 RED 指标（含每请求 CPU、平均用核和节流比例）：
+
+```bash
+bin/promsteps -steps "$r/steps.csv" -queries deploy/queries-red.txt -var 'route=/api/courses/{id}' -var slo=0.05 > "$r/red.csv"
+```
 
 ```bash
 # 100%：先测每请求 CPU，再跑同到达率对照。
 sudo systemd-run --unit=lab3-a --uid="$(id -un)" -p CPUQuota=100% -p MemoryMax=256M \
   "$PWD/bin/enrolld" -addr 127.0.0.1:8081 -data "$PWD/data/a" -work 2000000
-scripts/run.sh a2-base-repro -url http://127.0.0.1:8081/api/courses/1 -rates 30,60 -step 20s
-scripts/run.sh a2-q100-repro -url http://127.0.0.1:8081/api/courses/1 -rates 94,94 -step 20s
+r="$OUT/a2-base"; mkdir "$r" && taskset -c 0 bin/loadgen -url http://127.0.0.1:8081/api/courses/1 -rates 30,60 -step 20s -slo 50ms -stop-below 0 -out "$r/steps.csv" -timeline "$r/timeline.csv"
+r="$OUT/a2-q100"; mkdir "$r" && taskset -c 0 bin/loadgen -url http://127.0.0.1:8081/api/courses/1 -rates 94,94 -step 20s -slo 50ms -stop-below 0 -out "$r/steps.csv" -timeline "$r/timeline.csv"
 
 # 50% 对照：不重启，直接修改配额。
 sudo systemctl set-property --runtime lab3-a CPUQuota=50%
-scripts/run.sh a2-q50-repro -url http://127.0.0.1:8081/api/courses/1 -rates 94,94 -step 20s
+r="$OUT/a2-q50"; mkdir "$r" && taskset -c 0 bin/loadgen -url http://127.0.0.1:8081/api/courses/1 -rates 94,94 -step 20s -slo 50ms -stop-below 0 -out "$r/steps.csv" -timeline "$r/timeline.csv"
 
 # 改法一：不重启，把配额提高到 60%。
 sudo systemctl set-property --runtime lab3-a CPUQuota=60%
-scripts/run.sh a2-q60-repro -url http://127.0.0.1:8081/api/courses/1 -rates 94,94 -step 20s
+r="$OUT/a2-q60"; mkdir "$r" && taskset -c 0 bin/loadgen -url http://127.0.0.1:8081/api/courses/1 -rates 94,94 -step 20s -slo 50ms -stop-below 0 -out "$r/steps.csv" -timeline "$r/timeline.csv"
 
 # 改法二：重启，保留 50% 配额并设 GOMAXPROCS=1。
 sudo systemctl stop lab3-a
 sudo systemd-run --unit=lab3-a --uid="$(id -un)" --setenv=GOMAXPROCS=1 \
   -p CPUQuota=50% -p MemoryMax=256M \
   "$PWD/bin/enrolld" -addr 127.0.0.1:8081 -data "$PWD/data/a" -work 2000000
-scripts/run.sh a2-gmp1-repro -url http://127.0.0.1:8081/api/courses/1 -rates 94,94 -step 20s
+r="$OUT/a2-gmp1"; mkdir "$r" && taskset -c 0 bin/loadgen -url http://127.0.0.1:8081/api/courses/1 -rates 94,94 -step 20s -slo 50ms -stop-below 0 -out "$r/steps.csv" -timeline "$r/timeline.csv"
 ```
 
-各次实验的数据（`scripts/table.sh runs/<名字> ok_rps p50_ms p99_ms server_p99_ms gomaxprocs cg_limit_cores cg_cpu_cores throttle_ratio throttled_s_per_s`，每次一张表）：
+各次实验的数据（每次一张表）：
 
 100% 配额对照，来源：`runs/a2-q100/table.md`。
 
@@ -182,25 +203,44 @@ Nov 17 19:01:43 ecs-249f kernel: Memory cgroup out of memory: Killed process 239
 
 **两种改法的计算与复跑命令。** 校准组 `runs/a3-size/red.csv` 第 2 阶段（20 请求/秒）测得 `report_inflight_max=17`；空载 RSS 为 8.48046875 MiB，计算按 16 MiB 计。改法一在 `16 + 17 × 8 × 2` MiB（缓冲占用乘 2 估计 GC 余量）的基础上加 10%，得到 316.8 MiB，向上取 `MemoryMax=320M`，不限并发。改法二保持 `MemoryMax=200M`，满足 `16 + N × 8 × 2 < 200` 的最大整数是 11（192 MiB；12 个为 208 MiB），取 `-report-max 11`。测前参数见 `runs/a-preparation/a3-calibration.md`、`runs/a-preparation/a3-fixes.md`。
 
-各轮先停止旧服务并清除失败状态；如果没有失败状态，`reset-failed` 可能提示找不到单元。每次启动后等 `/readyz` 返回成功，再执行压测。基线和校准沿用下面改法一的命令：基线把上限换成 `200M`、运行名换成 `a3-oom-repro`；校准换成 `512M` 和 `a3-size-repro`，从该轮 `red.csv` 的第 2 阶段读取 `report_inflight_max`。
+每轮都先停止旧服务并清除失败状态（单元已回收时可能提示找不到），等新服务的 `/readyz` 成功再加压。校准只测 10、20 两档，与 `runs/a3-size/meta.txt` 一致；其他三轮都保留 30 请求/秒阶段，即使已经 OOM 也不提前停止。
 
 ```bash
-# 改法一：内存上限 320 MiB，不限并发。
+# OOM 基线
+sudo systemctl stop lab3-a; sudo systemctl reset-failed lab3-a
+sudo systemd-run --unit=lab3-a --uid="$(id -un)" -p MemoryMax=200M -p MemorySwapMax=0 \
+  "$PWD/bin/enrolld" -addr 127.0.0.1:8081 -data "$PWD/data/a"
+r="$OUT/a3-oom"; mkdir "$r" && taskset -c 0 bin/loadgen -url 'http://127.0.0.1:8081/api/report?mb=8&ms=500' -rates 10,20,30 -step 20s -slo 1s -stop-below 0 -out "$r/steps.csv" -timeline "$r/timeline.csv"
+
+# 校准：目标为 20 请求/秒，只测两档
+sudo systemctl stop lab3-a; sudo systemctl reset-failed lab3-a
+sudo systemd-run --unit=lab3-a --uid="$(id -un)" -p MemoryMax=512M -p MemorySwapMax=0 \
+  "$PWD/bin/enrolld" -addr 127.0.0.1:8081 -data "$PWD/data/a"
+r="$OUT/a3-size"; mkdir "$r" && taskset -c 0 bin/loadgen -url 'http://127.0.0.1:8081/api/report?mb=8&ms=500' -rates 10,20 -step 20s -slo 1s -stop-below 0 -out "$r/steps.csv" -timeline "$r/timeline.csv"
+bin/promsteps -steps "$r/steps.csv" -queries deploy/queries-red.txt -var route=/api/report -var slo=1 > "$r/red.csv"
+
+# 改法一：提高内存上限
 sudo systemctl stop lab3-a; sudo systemctl reset-failed lab3-a
 sudo systemd-run --unit=lab3-a --uid="$(id -un)" -p MemoryMax=320M -p MemorySwapMax=0 \
   "$PWD/bin/enrolld" -addr 127.0.0.1:8081 -data "$PWD/data/a"
-SLO=1 scripts/run.sh a3-limit320-repro \
-  -url 'http://127.0.0.1:8081/api/report?mb=8&ms=500' -rates 10,20,30 -step 20s -stop-below 0
+r="$OUT/a3-limit320"; mkdir "$r" && taskset -c 0 bin/loadgen -url 'http://127.0.0.1:8081/api/report?mb=8&ms=500' -rates 10,20,30 -step 20s -slo 1s -stop-below 0 -out "$r/steps.csv" -timeline "$r/timeline.csv"
 
-# 改法二：保留 200 MiB，并发上限 11。
+# 改法二：保留原上限，限制并发
 sudo systemctl stop lab3-a; sudo systemctl reset-failed lab3-a
 sudo systemd-run --unit=lab3-a --uid="$(id -un)" -p MemoryMax=200M -p MemorySwapMax=0 \
   "$PWD/bin/enrolld" -addr 127.0.0.1:8081 -data "$PWD/data/a" -report-max 11
-SLO=1 scripts/run.sh a3-cap11-repro \
-  -url 'http://127.0.0.1:8081/api/report?mb=8&ms=500' -rates 10,20,30 -step 20s -stop-below 0
+r="$OUT/a3-cap11"; mkdir "$r" && taskset -c 0 bin/loadgen -url 'http://127.0.0.1:8081/api/report?mb=8&ms=500' -rates 10,20,30 -step 20s -slo 1s -stop-below 0 -out "$r/steps.csv" -timeline "$r/timeline.csv"
 ```
 
-每轮结束后，按指导书用 `systemctl show`、`journalctl` 和 `dmesg` 核对退出原因，再开始下一轮。
+每轮结束后先核对退出原因，再开始下一轮；最后停止 A 的单实例，才开始 B0。
+
+```bash
+systemctl show lab3-a -p ActiveState -p Result -p ExecMainStatus
+journalctl -u lab3-a --no-pager -n 5
+sudo dmesg | grep -i oom-kill | tail -n 2
+# 仅在 A3 最后一轮结束后
+sudo systemctl stop lab3-a
+```
 
 320 MiB 在目标 20 请求/秒时 396 个请求全部成功，30 请求/秒时再次 OOM。并发上限 11 的服务全程存活，20、30 请求/秒时分别成功 327/396、390/623，错误全部为主动 503（`runs/a3-cap11/steps.csv` 的 `codes`），错误率为 17.42%、37.40%。提高 limit 以更多内存承受负载；限制并发以拒绝超限请求保护进程。
 
@@ -226,14 +266,13 @@ SLO=1 scripts/run.sh a3-cap11-repro \
 
 单个实例（CPU 配额 25%）的上限约 114 请求/秒：130 请求/秒阶段开始出现超时（9 个，`runs/b0-ext/steps.csv` 第 3 行），此前最大 ok_rps 为 113.7。按 0.7 的容量线可承担 C = 0.7 × 114 ≈ 80 请求/秒。依据：在这两轮的中段用 Prometheus 查 `rate(cgroup_cpu_usage_seconds_total{job="instances"}[30s])` 与节流比例，120 请求/秒阶段实例用满 0.2387 核（配额 0.25），throttle_ratio 0.73；该阶段每请求约 2.10 ms CPU，理论上限 0.25 ÷ 0.00210 ≈ 119 请求/秒，实测 114 是它的 0.96 倍。100 请求/秒时 p99 已从 8.98 ms 升到 71.85 ms、节流比例 0.22，说明此时已在配额边缘。
 
-本组的到达曲线：`0.7 × 113.7 = 79.59`，取 `C=80` 请求/秒；峰值 `P = 4C = 320` 请求/秒（取整到 10），平时 `P/10 = 32` 请求/秒。在终端 D 运行 `PLAN=$(scripts/plan.sh 32 320)`，得到 `32@120s,32~320@30s,320@300s,320~32@60s,32@120s`。
+本组的到达曲线：`0.7 × 113.7 = 79.59`，取 `C=80` 请求/秒；峰值 `P = 4C = 320` 请求/秒（取整到 10），平时 `P/10 = 32` 请求/秒。按指导书的五段时长展开，得到 `32@120s,32~320@30s,320@300s,320~32@60s,32@120s`。
 
 B0 复跑时，终端 B 启动 `taskset -c 0 bin/lbd`，终端 C 启动 `sudo taskset -c 0 bin/scaler -mode fixed -replicas 1 -cpus 1`。等单实例就绪后，从终端 D 依次运行，两个负载之间不重启实例：
 
 ```bash
-export GEN_CPUS=0
-scripts/run3.sh b0-one-repro -url http://127.0.0.1:8080/api/courses/1 -rates 20,40,60,80,100 -step 20s
-scripts/run3.sh b0-ext-repro -url http://127.0.0.1:8080/api/courses/1 -rates 110,120,130,140 -step 20s
+r="$OUT/b0-one"; mkdir "$r" && taskset -c 0 bin/loadgen -url http://127.0.0.1:8080/api/courses/1 -rates 20,40,60,80,100 -step 20s -slo 200ms -stop-below 0 -out "$r/steps.csv" -timeline "$r/timeline.csv"
+r="$OUT/b0-ext"; mkdir "$r" && taskset -c 0 bin/loadgen -url http://127.0.0.1:8080/api/courses/1 -rates 110,120,130,140 -step 20s -slo 200ms -stop-below 0 -out "$r/steps.csv" -timeline "$r/timeline.csv"
 ```
 
 预测（B1～B3 之前写，原文另存 `runs/b-preparation/prediction.md`）：峰值需要 4 个实例。按硬上限 320 ÷ 114 = 2.8 个，按 0.7 的容量线 320 ÷ 80 = 4 个；2 个实例在峰值只能承担 160（容量线）到 228（硬上限）请求/秒，会持续过载。反应式的账：Prometheus 每 5 秒采集一次、信号用 15 秒窗口算速率，爬升开始后约 20 秒信号才明显越过目标；决策周期 15 秒，第一次扩容决策预计落在第 120+20 至 120+35 秒，即第 140～155 秒。新实例要 拉镜像 20 秒 + 启动预热 60 秒 + 健康检查连续成功 2 次，约 85 秒（B0 这一轮实测 23:42:42 创建、23:44:07 就绪，正好 85 秒），就绪落在第 225～240 秒。峰值从第 150 秒开始，因此预测缺口约 75～90 秒，期间的错误主要是客户端 2 秒超时。定时预热最晚要在第 65 秒把最少实例数调到 4，才能赶在第 150 秒峰值前就绪；本组取 `-schedule +20s=4,+480s=2`，第 20 秒起建、第 105 秒就绪，留 45 秒余量；第 450 秒峰值结束，第 480 秒把最少实例数降回 2，实际缩容还受 300 秒稳定窗口限制。
@@ -254,14 +293,14 @@ CPU='avg(rate(cgroup_cpu_usage_seconds_total{job="instances"}[15s])) / ${quota}'
 QPS='sum(rate(lb_requests_total{backend!="none"}[15s])) / count(up{job="instances"} == 1)'
 ```
 
-终端 D 先执行 `export GEN_CPUS=0; PLAN=$(scripts/plan.sh 32 320)`。每轮在终端 C 停止旧 scaler，再启用下表对应命令；等初始实例就绪后才运行该行的压测。直接从终端传递 `-signal`，保留 PromQL 的空格和 `${quota}` 原文。各轮参数可用对应的 `meta.txt` 核对。
+终端 D 先执行 `PLAN='32@120s,32~320@30s,320@300s,320~32@60s,32@120s'`。B3 启动 scaler **之前**先清除旧的定时起点（`rm -f data/run-start`）；开始加压时重新写入当前 Unix 秒，否则预热定时表可能不生效或提前生效。每轮在终端 C 停止旧 scaler，再启用下表对应命令；等初始实例就绪后才运行该行的压测。直接从终端传递 `-signal`，保留 PromQL 的空格和 `${quota}` 原文。各轮参数可用对应的 `meta.txt` 核对。
 
 | 方案 | 终端 C：启动 scaler | 终端 D：开始压测 |
 |---|---|---|
-| B1 常驻 | `sudo taskset -c 0 bin/scaler -mode fixed -replicas 4 -cpus 1` | `scripts/run3.sh b1-fixed-repro -url http://127.0.0.1:8080/api/courses/1 -plan "$PLAN"` |
-| B2 CPU | `sudo taskset -c 0 bin/scaler -mode reactive -min 2 -max 4 -target 0.7 -signal "$CPU" -cpus 1` | `scripts/run3.sh b2-cpu-repro -url http://127.0.0.1:8080/api/courses/1 -plan "$PLAN"` |
-| B2 QPS | `sudo taskset -c 0 bin/scaler -mode reactive -min 2 -max 4 -target 80 -signal "$QPS" -cpus 1` | `scripts/run3.sh b2-qps-repro -url http://127.0.0.1:8080/api/courses/1 -plan "$PLAN"` |
-| B3 定时 + CPU | `sudo taskset -c 0 bin/scaler -mode reactive -min 2 -max 4 -target 0.7 -schedule '+20s=4,+480s=2' -signal "$CPU" -cpus 1` | `scripts/run3.sh b3-sched-repro -url http://127.0.0.1:8080/api/courses/1 -plan "$PLAN"` |
+| B1 常驻 | `sudo taskset -c 0 bin/scaler -mode fixed -replicas 4 -cpus 1` | `r="$OUT/b1-fixed"; mkdir "$r" && taskset -c 0 bin/loadgen -url http://127.0.0.1:8080/api/courses/1 -plan "$PLAN" -slo 200ms -stop-below 0 -out "$r/steps.csv" -timeline "$r/timeline.csv"` |
+| B2 CPU | `sudo taskset -c 0 bin/scaler -mode reactive -min 2 -max 4 -target 0.7 -signal "$CPU" -cpus 1` | `r="$OUT/b2-cpu"; mkdir "$r" && taskset -c 0 bin/loadgen -url http://127.0.0.1:8080/api/courses/1 -plan "$PLAN" -slo 200ms -stop-below 0 -out "$r/steps.csv" -timeline "$r/timeline.csv"` |
+| B2 QPS | `sudo taskset -c 0 bin/scaler -mode reactive -min 2 -max 4 -target 80 -signal "$QPS" -cpus 1` | `r="$OUT/b2-qps"; mkdir "$r" && taskset -c 0 bin/loadgen -url http://127.0.0.1:8080/api/courses/1 -plan "$PLAN" -slo 200ms -stop-below 0 -out "$r/steps.csv" -timeline "$r/timeline.csv"` |
+| B3 定时 + CPU | `sudo taskset -c 0 bin/scaler -mode reactive -min 2 -max 4 -target 0.7 -schedule '+20s=4,+480s=2' -signal "$CPU" -cpus 1` | `date +%s > data/run-start; r="$OUT/b3-sched"; mkdir "$r" && taskset -c 0 bin/loadgen -url http://127.0.0.1:8080/api/courses/1 -plan "$PLAN" -slo 200ms -stop-below 0 -out "$r/steps.csv" -timeline "$r/timeline.csv"` |
 
 条件：同一台主机、同一条曲线 `32@120s,32~320@30s,320@300s,320~32@60s,32@120s`，四轮在 00:02～00:41 之间连续进行；实例 25% 配额（0.25 核）、`-work 1000000`、绑核 1，loadgen、lbd、scaler 绑核 0。「峰值阶段」指目标 320 请求/秒那一段（负载第 150～450 秒）。数值分别取自各目录的 `steps.csv`（错误、p99）与 `summary.md`（缺口、实例·分钟）。
 
@@ -307,15 +346,21 @@ C2 两轮各发送 19326 个请求（各轮 `steps.csv`）。宽松组 28 个错
 
 **本组参数与复跑命令。** C1～C3 的恒定负载均为 `2C = 2 × 80 = 160` 请求/秒，替换指导书示例中的 100。C3 在 C1 第 55 秒（首次注入前）查询 `rate(cgroup_cpu_usage_seconds_total{job="instances"}[30s])`，选仍存活的 8101；`U=0.113844320` 核，`100 × U / 0.85 = 13.393449%`，取整为 `13%`，第 180 秒恢复到 `25%`。另外两台分别为 0.114155480、0.114212560 核。原始查询见 `runs/c-preparation/c1-cpu-baseline.json`，实际注入见各轮 `marks.csv`。
 
-终端 C 用 `sudo taskset -c 0 bin/scaler -mode fixed -replicas 3 -cpus 1`。每轮在终端 B 停掉旧 lbd，再使用表中的参数启动，等三台后端都健康，再在终端 D（`GEN_CPUS=0`）发起压测；注入命令从另一终端按负载开始后的时间执行。复跑前核对 `/backends` 中的端口与表中一致。
+终端 C 用 `sudo taskset -c 0 bin/scaler -mode fixed -replicas 3 -cpus 1`。每轮在终端 B 停掉旧 lbd，再使用表中的参数启动，等三台后端都健康，再在终端 D 发起压测；注入命令从另一终端按负载开始后的时间执行。复跑前执行 `curl -fsS 127.0.0.1:8090/backends`，核对三台都已就绪且端口与表中一致。
 
 | 场景 | 终端 B：lbd | 终端 D：压测 | 另一终端：注入 |
 |---|---|---|---|
-| C1 停止、卡住 | `taskset -c 0 bin/lbd` | `scripts/run3.sh c1-stop-repro -url http://127.0.0.1:8080/api/courses/1 -plan 160@240s` | 第 60 秒 `sudo scripts/inject.sh kill 8102`；第 160 秒 `sudo scripts/inject.sh pause 8103 20` |
-| C2 宽松 | `taskset -c 0 bin/lbd` | `scripts/run3.sh c2-default-repro -url http://127.0.0.1:8080/api/courses/1 -plan 160@120s` | 第 40 秒 `sudo scripts/inject.sh pause all 2` |
-| C2 灵敏 | `taskset -c 0 bin/lbd -check-interval 500ms -check-timeout 200ms -fall 1` | `scripts/run3.sh c2-sensitive-repro -url http://127.0.0.1:8080/api/courses/1 -plan 160@120s` | 第 40 秒 `sudo scripts/inject.sh pause all 2` |
-| C3 不摘除 | `taskset -c 0 bin/lbd` | `scripts/run3.sh c3-slow-repro -url http://127.0.0.1:8080/api/courses/1 -plan 160@240s` | 第 60 秒 `sudo scripts/inject.sh slow 8101 13`；第 180 秒 `sudo scripts/inject.sh restore 8101 25` |
-| C3 离群摘除 | `taskset -c 0 bin/lbd -outlier` | `scripts/run3.sh c3-outlier-repro -url http://127.0.0.1:8080/api/courses/1 -plan 160@240s` | 第 60 秒 `sudo scripts/inject.sh slow 8101 13`；第 180 秒 `sudo scripts/inject.sh restore 8101 25` |
+| C1 停止、卡住 | `taskset -c 0 bin/lbd` | `r="$OUT/c1-stop"; mkdir "$r" && taskset -c 0 bin/loadgen -url http://127.0.0.1:8080/api/courses/1 -plan 160@240s -slo 200ms -stop-below 0 -out "$r/steps.csv" -timeline "$r/timeline.csv"` | 第 60 秒 `sudo systemctl kill --kill-whom=main -s KILL lab3-inst-8102`；第 160 秒 `sudo systemctl kill -s STOP lab3-inst-8103; sleep 20; sudo systemctl kill -s CONT lab3-inst-8103` |
+| C2 宽松 | `taskset -c 0 bin/lbd` | `r="$OUT/c2-default"; mkdir "$r" && taskset -c 0 bin/loadgen -url http://127.0.0.1:8080/api/courses/1 -plan 160@120s -slo 200ms -stop-below 0 -out "$r/steps.csv" -timeline "$r/timeline.csv"` | 第 40 秒 `sudo systemctl kill -s STOP lab3-inst-{8101,8102,8103}; sleep 2; sudo systemctl kill -s CONT lab3-inst-{8101,8102,8103}` |
+| C2 灵敏 | `taskset -c 0 bin/lbd -check-interval 500ms -check-timeout 200ms -fall 1` | `r="$OUT/c2-sensitive"; mkdir "$r" && taskset -c 0 bin/loadgen -url http://127.0.0.1:8080/api/courses/1 -plan 160@120s -slo 200ms -stop-below 0 -out "$r/steps.csv" -timeline "$r/timeline.csv"` | 第 40 秒 `sudo systemctl kill -s STOP lab3-inst-{8101,8102,8103}; sleep 2; sudo systemctl kill -s CONT lab3-inst-{8101,8102,8103}` |
+| C3 不摘除 | `taskset -c 0 bin/lbd` | `r="$OUT/c3-slow"; mkdir "$r" && taskset -c 0 bin/loadgen -url http://127.0.0.1:8080/api/courses/1 -plan 160@240s -slo 200ms -stop-below 0 -out "$r/steps.csv" -timeline "$r/timeline.csv"` | 第 60 秒 `sudo systemctl set-property --runtime lab3-inst-8101 CPUQuota=13%`；第 180 秒 `sudo systemctl set-property --runtime lab3-inst-8101 CPUQuota=25%` |
+| C3 离群摘除 | `taskset -c 0 bin/lbd -outlier` | `r="$OUT/c3-outlier"; mkdir "$r" && taskset -c 0 bin/loadgen -url http://127.0.0.1:8080/api/courses/1 -plan 160@240s -slo 200ms -stop-below 0 -out "$r/steps.csv" -timeline "$r/timeline.csv"` | 第 60 秒 `sudo systemctl set-property --runtime lab3-inst-8101 CPUQuota=13%`；第 180 秒 `sudo systemctl set-property --runtime lab3-inst-8101 CPUQuota=25%` |
+
+C1 第 55 秒在注入终端执行下列查询，读取每台实例的用核数，再按上式确定 C3 的配额。手动执行 systemctl 不会自动写入 marks.csv；若要核对注入到摘除的用时，在操作当时记录 `date +%s%3N`，与 `lbd-events.csv` 的毫秒时间戳对齐。
+
+```bash
+curl -fsSG http://127.0.0.1:9090/api/v1/query --data-urlencode 'query=rate(cgroup_cpu_usage_seconds_total{job="instances"}[30s])'
+```
 
 预测（C3 之前写）：8101 从 25% 降至 13% 后，突发请求更容易耗尽周期预算，业务 p99 将上升；`/readyz` 不做业务计算和连接池等待，预计默认健康检查仍通过。开启默认离群摘除后，预计在几秒内因真实请求 p99 超过其他实例中位数 3 倍且大于 50 ms 而摘除 8101，持续 30 秒，再次加入后可能重复摘除；全站 p99 预计降低，但剩余两台接到更多流量。完整测前记录见 `runs/c-preparation/c3-prediction.md`。
 
@@ -343,12 +388,12 @@ C3 中变慢的是 8101。未摘除组第 90～175 秒的 30 秒滚动指标（�
 | 直接替换（naive，v1 → v2） | `runs/d1-naive/` | 15.2；scaler 确认三台全部就绪用时 72.7 | 8,857 / 29,050 | [30,33)、[35,38)、[39,92)、[93,97) 秒 | 三台旧实例在第 30.5、35.5、40.6 秒被杀。[40,91) 秒内发出的 8,132 个请求全部失败。 |
 | 排空加就绪（graceful，v2 → v3） | `runs/d1-graceful/` | 257.6 | 0 / 67,316 | 无 | 三台 v3 分别在第 114.2、200.1、286.2 秒就绪，对应旧实例在第 116.6、202.2、288.5 秒退出。 |
 
-**本组参数与复跑命令。** D1 沿用 C 的三实例配置和 `2C=160` 请求/秒。使用默认 lbd，等 `sudo taskset -c 0 bin/scaler -mode fixed -replicas 3 -cpus 1` 启动的三台 v1 都就绪后，按表先跑直接替换，再等三台 v2 都就绪后跑排空发布（不重启 scaler）。压测参数见 `runs/d1-naive/meta.txt`、`runs/d1-graceful/meta.txt`。
+**本组参数与复跑命令。** D1 沿用 C 的三实例配置和 `2C=160` 请求/秒。终端 B 停止 C3 的离群摘除配置，用 `taskset -c 0 bin/lbd` 启动默认 lbd；等 `sudo taskset -c 0 bin/scaler -mode fixed -replicas 3 -cpus 1` 启动的三台 v1 都就绪后，按表先跑直接替换，再等三台 v2 都就绪后跑排空发布（不重启 scaler）。压测参数见 `runs/d1-naive/meta.txt`、`runs/d1-graceful/meta.txt`。
 
 | 做法 | 终端 D：压测 | 另一终端：负载第 30 秒触发 |
 |---|---|---|
-| 直接替换 | `GEN_CPUS=0 scripts/run3.sh d1-naive-repro -url http://127.0.0.1:8080/api/courses/1 -plan 160@180s` | `curl -fsS -X POST 'http://127.0.0.1:8091/rollout?version=v2&mode=naive'` |
-| 排空加就绪 | `GEN_CPUS=0 scripts/run3.sh d1-graceful-repro -url http://127.0.0.1:8080/api/courses/1 -plan 160@420s` | `curl -fsS -X POST 'http://127.0.0.1:8091/rollout?version=v3&mode=graceful'` |
+| 直接替换 | `r="$OUT/d1-naive"; mkdir "$r" && taskset -c 0 bin/loadgen -url http://127.0.0.1:8080/api/courses/1 -plan 160@180s -slo 200ms -stop-below 0 -out "$r/steps.csv" -timeline "$r/timeline.csv"` | `curl -fsS -X POST 'http://127.0.0.1:8091/rollout?version=v2&mode=naive'` |
+| 排空加就绪 | `r="$OUT/d1-graceful"; mkdir "$r" && taskset -c 0 bin/loadgen -url http://127.0.0.1:8080/api/courses/1 -plan 160@420s -slo 200ms -stop-below 0 -out "$r/steps.csv" -timeline "$r/timeline.csv"` | `curl -fsS -X POST 'http://127.0.0.1:8091/rollout?version=v3&mode=graceful'` |
 
 发布时间取各轮 `rollout-journal.txt` 中 scaler 开始发布到记录完成的时间差。表中出错时段按 `timeline.csv` 的计划发送秒统计，区间含左端、不含右端。另按指南统计缺口：当秒有错误，或成功请求的 p99 超过 200 ms，即计为一秒缺口。
 
@@ -376,7 +421,7 @@ C3 中变慢的是 8101。未摘除组第 90～175 秒的 30 秒滚动指标（�
 sudo taskset -c 0 bin/scaler -mode fixed -replicas 3 -cpus 1 \
   -restart on-failure -memory 64M -args '-warmup 10s -work 1000000 -leak-kb 16'
 # 终端 D（等三台就绪）
-GEN_CPUS=0 scripts/run3.sh d2-heal-repro -url http://127.0.0.1:8080/api/courses/1 -plan 100@480s
+r="$OUT/d2-heal"; mkdir "$r" && taskset -c 0 bin/loadgen -url http://127.0.0.1:8080/api/courses/1 -plan 100@480s -slo 200ms -stop-below 0 -out "$r/steps.csv" -timeline "$r/timeline.csv"
 ```
 
 下表将 `runs/d2-heal/instances.csv` 的 `restarted` 事件与同目录 `timeline.csv`、`summary.md` 的缺口对齐。时间均为负载开始后的秒数，重启时刻取一位小数。
@@ -398,7 +443,16 @@ GEN_CPUS=0 scripts/run3.sh d2-heal-repro -url http://127.0.0.1:8080/api/courses/
 sum(changes(process_start_time_seconds{job="instances",group="lab3"}[10m])) > 0
 ```
 
+复跑结束后，在本次监控的 9090 端口查询同一表达式，并与三个单元的重启计数对照：
+
+```bash
+curl -fsSG http://127.0.0.1:9090/api/v1/query --data-urlencode 'query=sum(changes(process_start_time_seconds{job="instances",group="lab3"}[10m])) > 0'
+systemctl show lab3-inst-{8101,8102,8103} -p Id -p NRestarts
+```
+
 ## 6. 分析问题
+
+任务 E 使用 A～D 已采集的数据做分析，不另起服务或压测。
 
 每题先列出所用数据（引用上面的表或 `runs/` 中的文件），再写结论，并说明结论的成立条件。每题 300～600 字。
 
@@ -443,16 +497,161 @@ D2 中三台均分读请求，每次泄漏 16 KiB，内存上限同为 64 MiB，
 | O5 换负载均衡器 | 已对比 HAProxy 与 lbd 的主动探针并重做 C1、C3。两者都能在数秒内发现停止和卡住，都未主动摘除仍就绪的降配实例；lbd 的被动探针能摘除该离群实例，但本轮全程 p99 未降低。见 `runs/o5-preparation/summary.md`。 |
 | O6 两台主机 | 已在 `se-devops`、`se-devops2` 上完成两轮同机、两轮同 VPC 跨机对照。后端留在第一台，跨机组将 loadgen 和 lbd 移到第二台。跨机 p50 高 0.59–0.77 ms，与内网 RTT 同量级；每轮 3,190 个请求均成功，未观察到吞吐下降。预测、原始数据索引和局限见 `runs/o6-preparation/summary.md`。 |
 
-选做按 `lab3.html` 第 5 节操作。需要替换的本组参数如下：
+### O1：默认 GC 与软内存上限
 
-| 项目 | 本组选用的参数 |
-|---|---|
-| O1 | 沿用 A3 的 `MemoryMax=200M`、`MemorySwapMax=0`；在 `systemd-run` 启动命令中加 `--setenv=GOMEMLIMIT=170MiB`，对照默认 GC。补测逐档用 `-plan 0@10s,10@40s`、`-plan 0@10s,20@40s`、`-plan 0@10s,30@40s`。 |
-| O2 | 沿用 B2 的启动和压测命令；对照 `-node-slots 4` 与 `-node-slots 2`，两组均设 `-node-delay 240s`，只有空位用完的实例才等待。 |
-| O3 | 请求改用 `/api/enroll`，scaler 参数用 `-args '-warmup 3s -sync each'`；补测用 `-memory 448M`、`-max-inflight 1200`、`-plan '250@20s,250~2200@15s,2200@60s,250@10s'`，反应式目标 `-target 400`。 |
-| O4 | 沿用 B2 的负载曲线；HPA 设 2～4 个副本，单 Pod CPU 请求为 `250m`，目标利用率 `70%`，即平均 `175m`。部署参数见 `deploy/o4-kubernetes.yml`。 |
-| O5 | 沿用 C 的 `2C=160` 请求/秒，压测用 `-plan 160@90s`；C3 降至 `13%`。两种主动探针均用 1s 间隔、500ms 超时、fall=3、rise=2。 |
-| O6 | 第一台 `se-devops` 的私网 8080 运行后端，跨机组在 `se-devops2` 上运行 lbd 和 loadgen；两组均用 `-plan '32@15s,80@15s,100@15s'`。本轮复用现有 VPC 内网路径，未改安全组。 |
+每个速率单独起一个新实例，不让上一档的堆或 OOM 状态进入下一档。先停止 A3；以下三条启动命令每次只选一条（需已委派内存和 CPU 控制器的用户级 systemd）。每次压测后执行 `systemctl --user stop lab3-o1`；`--collect` 使退出的单元可重新创建。
+
+```bash
+# 默认 GC（不设置 GOMEMLIMIT）
+systemd-run --user --collect --unit=lab3-o1 -p CPUQuota=100% -p MemoryMax=200M -p MemorySwapMax=0 --setenv=GOGC=100 \
+  /usr/bin/taskset -c 1 "$PWD/bin/enrolld" -addr 127.0.0.1:8081 -data "$PWD/data/o1"
+
+# 160MiB
+systemd-run --user --collect --unit=lab3-o1 -p CPUQuota=100% -p MemoryMax=200M -p MemorySwapMax=0 --setenv=GOGC=100 --setenv=GOMEMLIMIT=160MiB \
+  /usr/bin/taskset -c 1 "$PWD/bin/enrolld" -addr 127.0.0.1:8081 -data "$PWD/data/o1"
+
+# 170MiB
+systemd-run --user --collect --unit=lab3-o1 -p CPUQuota=100% -p MemoryMax=200M -p MemorySwapMax=0 --setenv=GOGC=100 --setenv=GOMEMLIMIT=170MiB \
+  /usr/bin/taskset -c 1 "$PWD/bin/enrolld" -addr 127.0.0.1:8081 -data "$PWD/data/o1"
+```
+
+终端 D 在所选组执行相应的一行，每行之前按上文重启并确认就绪。170 MiB 是指导书指定的值，160 MiB 是本组先前的对照，不是由 200 MiB 换算得出。
+
+```bash
+r="$OUT/o1-default-10"; mkdir "$r" && taskset -c 0 bin/loadgen -url 'http://127.0.0.1:8081/api/report?mb=8&ms=500' -plan 0@10s,10@40s -slo 1s -stop-below 0 -out "$r/steps.csv" -timeline "$r/timeline.csv"
+r="$OUT/o1-default-20"; mkdir "$r" && taskset -c 0 bin/loadgen -url 'http://127.0.0.1:8081/api/report?mb=8&ms=500' -plan 0@10s,20@40s -slo 1s -stop-below 0 -out "$r/steps.csv" -timeline "$r/timeline.csv"
+r="$OUT/o1-default-30"; mkdir "$r" && taskset -c 0 bin/loadgen -url 'http://127.0.0.1:8081/api/report?mb=8&ms=500' -plan 0@10s,30@40s -slo 1s -stop-below 0 -out "$r/steps.csv" -timeline "$r/timeline.csv"
+
+r="$OUT/o1-limit160-10"; mkdir "$r" && taskset -c 0 bin/loadgen -url 'http://127.0.0.1:8081/api/report?mb=8&ms=500' -plan 0@10s,10@40s -slo 1s -stop-below 0 -out "$r/steps.csv" -timeline "$r/timeline.csv"
+r="$OUT/o1-limit160-20"; mkdir "$r" && taskset -c 0 bin/loadgen -url 'http://127.0.0.1:8081/api/report?mb=8&ms=500' -plan 0@10s,20@40s -slo 1s -stop-below 0 -out "$r/steps.csv" -timeline "$r/timeline.csv"
+r="$OUT/o1-limit160-30"; mkdir "$r" && taskset -c 0 bin/loadgen -url 'http://127.0.0.1:8081/api/report?mb=8&ms=500' -plan 0@10s,30@40s -slo 1s -stop-below 0 -out "$r/steps.csv" -timeline "$r/timeline.csv"
+r="$OUT/o1-limit160-60"; mkdir "$r" && taskset -c 0 bin/loadgen -url 'http://127.0.0.1:8081/api/report?mb=8&ms=500' -plan 0@10s,60@40s -slo 1s -stop-below 0 -out "$r/steps.csv" -timeline "$r/timeline.csv"
+
+r="$OUT/o1-limit170-10"; mkdir "$r" && taskset -c 0 bin/loadgen -url 'http://127.0.0.1:8081/api/report?mb=8&ms=500' -plan 0@10s,10@40s -slo 1s -stop-below 0 -out "$r/steps.csv" -timeline "$r/timeline.csv"
+r="$OUT/o1-limit170-20"; mkdir "$r" && taskset -c 0 bin/loadgen -url 'http://127.0.0.1:8081/api/report?mb=8&ms=500' -plan 0@10s,20@40s -slo 1s -stop-below 0 -out "$r/steps.csv" -timeline "$r/timeline.csv"
+r="$OUT/o1-limit170-30"; mkdir "$r" && taskset -c 0 bin/loadgen -url 'http://127.0.0.1:8081/api/report?mb=8&ms=500' -plan 0@10s,30@40s -slo 1s -stop-below 0 -out "$r/steps.csv" -timeline "$r/timeline.csv"
+```
+
+### O2：节点有空位／无空位
+
+沿用 B 的监控、默认 lbd、CPU 信号 `$CPU` 和五段负载。以下选做 O2、O3 统一使用指导书的默认端口；每轮先停止旧 scaler，启动所列配置，等初始实例就绪再压测。
+
+```bash
+# 终端 C：4 个空位
+sudo taskset -c 0 bin/scaler -mode reactive -min 2 -max 4 -cpus 1 -signal "$CPU" -target 0.7 -node-slots 4 -node-delay 240s
+# 终端 D
+r="$OUT/o2-room"; mkdir "$r" && taskset -c 0 bin/loadgen -url http://127.0.0.1:8080/api/courses/1 -plan '32@120s,32~320@30s,320@300s,320~32@60s,32@120s' -slo 200ms -stop-below 0 -out "$r/steps.csv" -timeline "$r/timeline.csv"
+
+# 终端 C：2 个空位
+sudo taskset -c 0 bin/scaler -mode reactive -min 2 -max 4 -cpus 1 -signal "$CPU" -target 0.7 -node-slots 2 -node-delay 240s
+# 终端 D
+r="$OUT/o2-no-room"; mkdir "$r" && taskset -c 0 bin/loadgen -url http://127.0.0.1:8080/api/courses/1 -plan '32@120s,32~320@30s,320@300s,320~32@60s,32@120s' -slo 200ms -stop-below 0 -out "$r/steps.csv" -timeline "$r/timeline.csv"
+```
+
+### O3：同盘写入，固定 1 台／4 台／反应式
+
+每一行是一轮；C 和 D 分别执行对应列。`$QPS` 取第 3.2 节的定义。原测在 128 MiB 下遇到 OOM，因此另用 448 MiB、最多 1,200 个在途请求复测；400 是写接口的伸缩目标，不沿用读接口的 80。业务数据须留在同一块磁盘。
+
+| 轮次 | 终端 C | 终端 D |
+|---|---|---|
+| 原测 · one | `sudo taskset -c 0 bin/scaler -mode fixed -replicas 1 -cpus 1 -quota 80 -memory 128M -pull 2s -args '-warmup 3s -sync each'` | `r="$OUT/o3-one"; mkdir "$r" && taskset -c 0 bin/loadgen -url http://127.0.0.1:8080/api/enroll -body '{"student":"s{{seq}}","course":"c1"}' -plan '250@40s,250~2200@20s,2200@120s,250@30s' -slo 200ms -stop-below 0 -out "$r/steps.csv" -timeline "$r/timeline.csv"` |
+| 原测 · four | `sudo taskset -c 0 bin/scaler -mode fixed -replicas 4 -cpus 1 -quota 80 -memory 128M -pull 2s -args '-warmup 3s -sync each'` | `r="$OUT/o3-four"; mkdir "$r" && taskset -c 0 bin/loadgen -url http://127.0.0.1:8080/api/enroll -body '{"student":"s{{seq}}","course":"c1"}' -plan '250@40s,250~2200@20s,2200@120s,250@30s' -slo 200ms -stop-below 0 -out "$r/steps.csv" -timeline "$r/timeline.csv"` |
+| 原测 · reactive | `sudo taskset -c 0 bin/scaler -mode reactive -min 1 -max 4 -signal "$QPS" -target 400 -cpus 1 -quota 80 -memory 128M -pull 2s -args '-warmup 3s -sync each'` | `r="$OUT/o3-reactive"; mkdir "$r" && taskset -c 0 bin/loadgen -url http://127.0.0.1:8080/api/enroll -body '{"student":"s{{seq}}","course":"c1"}' -plan '250@40s,250~2200@20s,2200@120s,250@30s' -slo 200ms -stop-below 0 -out "$r/steps.csv" -timeline "$r/timeline.csv"` |
+| 补测 · one | `sudo taskset -c 0 bin/scaler -mode fixed -replicas 1 -cpus 1 -quota 80 -memory 448M -pull 2s -args '-warmup 3s -sync each'` | `r="$OUT/o3-one-bounded"; mkdir "$r" && taskset -c 0 bin/loadgen -url http://127.0.0.1:8080/api/enroll -body '{"student":"s{{seq}}","course":"c1"}' -plan '250@20s,250~2200@15s,2200@60s,250@10s' -max-inflight 1200 -slo 200ms -stop-below 0 -out "$r/steps.csv" -timeline "$r/timeline.csv"` |
+| 补测 · four | `sudo taskset -c 0 bin/scaler -mode fixed -replicas 4 -cpus 1 -quota 80 -memory 448M -pull 2s -args '-warmup 3s -sync each'` | `r="$OUT/o3-four-bounded"; mkdir "$r" && taskset -c 0 bin/loadgen -url http://127.0.0.1:8080/api/enroll -body '{"student":"s{{seq}}","course":"c1"}' -plan '250@20s,250~2200@15s,2200@60s,250@10s' -max-inflight 1200 -slo 200ms -stop-below 0 -out "$r/steps.csv" -timeline "$r/timeline.csv"` |
+| 补测 · reactive | `sudo taskset -c 0 bin/scaler -mode reactive -min 1 -max 4 -signal "$QPS" -target 400 -cpus 1 -quota 80 -memory 448M -pull 2s -args '-warmup 3s -sync each'` | `r="$OUT/o3-reactive-bounded"; mkdir "$r" && taskset -c 0 bin/loadgen -url http://127.0.0.1:8080/api/enroll -body '{"student":"s{{seq}}","course":"c1"}' -plan '250@20s,250~2200@15s,2200@60s,250@10s' -max-inflight 1200 -slo 200ms -stop-below 0 -out "$r/steps.csv" -timeline "$r/timeline.csv"` |
+
+### O4：用 HPA 重跑 B2
+
+在专用的单节点 kind 实验集群上运行；以下命令假定 Docker、kind、kubectl 在 PATH 中。HPA 清单将 CPU request 设为 250m、目标设为 70%，即平均 **175m/Pod**，副本范围 2～4。集群仅供本实验使用。
+
+```bash
+kind create cluster --name lab3-o4 --image kindest/node:v1.34.0
+kubectl config use-context kind-lab3-o4
+docker build -t lab3-enrolld:o4 -f deploy/o4.Dockerfile .
+kind load docker-image lab3-enrolld:o4 --name lab3-o4
+kubectl apply -f runs/o4-hpa/metrics-config.yml
+kubectl -n kube-system rollout status deployment/metrics-server
+kubectl create namespace lab3-o4
+kubectl -n lab3-o4 apply -f deploy/o4-kubernetes.yml
+kubectl -n lab3-o4 rollout status deployment/enrolld
+kubectl -n lab3-o4 get hpa enrolld   # 等 CPU 利用率不再是 <unknown>
+ip=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' lab3-o4-control-plane)
+r="$OUT/o4-hpa"; mkdir "$r" && taskset -c 0 bin/loadgen -url "http://$ip:30080/api/courses/1" -plan '32@120s,32~320@30s,320@300s,320~32@60s,32@120s' -no-keepalive -slo 200ms -stop-below 0 -out "$r/steps.csv" -timeline "$r/timeline.csv"
+kubectl -n lab3-o4 describe hpa enrolld
+kubectl -n lab3-o4 get pods,events
+kind delete cluster --name lab3-o4
+```
+
+### O5：lbd 与 HAProxy
+
+每轮在 18401～18403 启动三个实例。下面三行分别启动，不使用 scaler；每轮结束后停止三个单元和前台代理，下一轮从 25% 配额重新开始。
+
+```bash
+systemd-run --user --collect --unit=o5-18401 -p CPUQuota=25% -p MemoryMax=128M /usr/bin/taskset -c 1 "$PWD/bin/enrolld" -addr 127.0.0.1:18401 -data "$PWD/data/o5/18401" -work 1000000 -drain-delay 0s
+systemd-run --user --collect --unit=o5-18402 -p CPUQuota=25% -p MemoryMax=128M /usr/bin/taskset -c 1 "$PWD/bin/enrolld" -addr 127.0.0.1:18402 -data "$PWD/data/o5/18402" -work 1000000 -drain-delay 0s
+systemd-run --user --collect --unit=o5-18403 -p CPUQuota=25% -p MemoryMax=128M /usr/bin/taskset -c 1 "$PWD/bin/enrolld" -addr 127.0.0.1:18403 -data "$PWD/data/o5/18403" -work 1000000 -drain-delay 0s
+```
+
+每轮在终端 B 选对应代理，等三个后端健康。两种主动探针均为 1s 间隔、500ms 超时、fall=3、rise=2。
+
+```bash
+taskset -c 0 bin/lbd -addr 127.0.0.1:18480 -admin 127.0.0.1:18490 -backends 127.0.0.1:18401,127.0.0.1:18402,127.0.0.1:18403
+taskset -c 0 haproxy -db -f runs/o5-haproxy-c1/haproxy.cfg
+taskset -c 0 bin/lbd -addr 127.0.0.1:18480 -admin 127.0.0.1:18490 -backends 127.0.0.1:18401,127.0.0.1:18402,127.0.0.1:18403 -outlier
+```
+
+终端 D 每轮执行一行。负载是 C 的 **2 × 80 = 160 请求/秒**，窗口缩短至 90 秒。
+
+```bash
+r="$OUT/o5-lbd-c1"; mkdir "$r" && taskset -c 0 bin/loadgen -url http://127.0.0.1:18480/api/courses/1 -plan 160@90s -slo 200ms -stop-below 0 -out "$r/steps.csv" -timeline "$r/timeline.csv"
+r="$OUT/o5-haproxy-c1"; mkdir "$r" && taskset -c 0 bin/loadgen -url http://127.0.0.1:18480/api/courses/1 -plan 160@90s -slo 200ms -stop-below 0 -out "$r/steps.csv" -timeline "$r/timeline.csv"
+r="$OUT/o5-lbd-c3"; mkdir "$r" && taskset -c 0 bin/loadgen -url http://127.0.0.1:18480/api/courses/1 -plan 160@90s -slo 200ms -stop-below 0 -out "$r/steps.csv" -timeline "$r/timeline.csv"
+r="$OUT/o5-haproxy-c3"; mkdir "$r" && taskset -c 0 bin/loadgen -url http://127.0.0.1:18480/api/courses/1 -plan 160@90s -slo 200ms -stop-below 0 -out "$r/steps.csv" -timeline "$r/timeline.csv"
+r="$OUT/o5-outlier-c3"; mkdir "$r" && taskset -c 0 bin/loadgen -url http://127.0.0.1:18480/api/courses/1 -plan 160@90s -slo 200ms -stop-below 0 -out "$r/steps.csv" -timeline "$r/timeline.csv"
+```
+
+注入终端按本轮负载的相对时刻执行：
+
+```bash
+# C1：第 15 秒杀掉第一台；第 27 秒重新执行上面的 18401 启动命令
+systemctl --user kill --kill-whom=main -s KILL o5-18401
+# C1：第 41 秒暂停第二台 20 秒
+systemctl --user kill -s STOP o5-18402; sleep 20; systemctl --user kill -s CONT o5-18402
+# C3：第 15 秒降额；第 65 秒恢复
+systemctl --user set-property --runtime o5-18401 CPUQuota=13%
+systemctl --user set-property --runtime o5-18401 CPUQuota=25%
+# 每轮结束
+systemctl --user stop o5-{18401,18402,18403}
+```
+
+### O6：同机与同 VPC 跨机
+
+原测后端使用带 `-allow-peers` 的 O6 实验版，不是任务 0 编出的标准版。第一台从原实验目录取该二进制（目录名见 `runs/o6-preparation/remote-run-directory.txt`，校验值见同目录的 `binary-sha256.txt`），两台均使用任务 0 编译的 lbd 和 loadgen。地址只适用于本组原私网；换主机时先核对内网地址和访问控制，不绑定公网。先停止占用 8080 的 lbd。
+
+```bash
+# se-devops：后端只启动一次，贯穿四轮
+O6_BIN="$HOME/lab3-o6-20261201-210200/bin/enrolld"
+sha256sum "$O6_BIN"
+systemd-run --user --collect --unit=o6-enrolld -p CPUQuota=25% -p MemoryMax=128M /usr/bin/taskset -c 1 "$O6_BIN" -addr 192.168.0.134:8080 -allow-peers 192.168.0.134,192.168.0.142 -data "$PWD/data/o6" -work 1000000
+# 每轮在本轮客户端所在主机重启 lbd，保持前台运行
+taskset -c 0 bin/lbd -addr 127.0.0.1:18080 -admin 127.0.0.1:18090 -backends 192.168.0.134:8080
+```
+
+两台客户端终端各按第 1 节创建自己的 `$OUT`。等本机代理的读接口成功后，按同机、跨机、跨机、同机的顺序各执行一行；后端不动。
+
+```bash
+# se-devops
+r="$OUT/o6-local-1"; mkdir "$r" && taskset -c 0 bin/loadgen -url http://127.0.0.1:18080/api/courses/1 -plan 32@15s,80@15s,100@15s -arrival poisson -seed 1 -slo 200ms -stop-below 0 -out "$r/steps.csv" -timeline "$r/timeline.csv"
+# se-devops2
+r="$OUT/o6-remote-1"; mkdir "$r" && taskset -c 0 bin/loadgen -url http://127.0.0.1:18080/api/courses/1 -plan 32@15s,80@15s,100@15s -arrival poisson -seed 1 -slo 200ms -stop-below 0 -out "$r/steps.csv" -timeline "$r/timeline.csv"
+# se-devops2
+r="$OUT/o6-remote-2"; mkdir "$r" && taskset -c 0 bin/loadgen -url http://127.0.0.1:18080/api/courses/1 -plan 32@15s,80@15s,100@15s -arrival poisson -seed 1 -slo 200ms -stop-below 0 -out "$r/steps.csv" -timeline "$r/timeline.csv"
+# se-devops
+r="$OUT/o6-local-2"; mkdir "$r" && taskset -c 0 bin/loadgen -url http://127.0.0.1:18080/api/courses/1 -plan 32@15s,80@15s,100@15s -arrival poisson -seed 1 -slo 200ms -stop-below 0 -out "$r/steps.csv" -timeline "$r/timeline.csv"
+# 全部结束后在 se-devops 停止后端
+systemctl --user stop o6-enrolld
+```
 
 ## 8. 成员分工
 
