@@ -18,6 +18,15 @@
 | Go、Prometheus、node_exporter | Go 1.26.9；Prometheus 3.13.4；node_exporter 1.12.1（`runs/task0-environment/summary.md`） |
 | 分核 | 后续实例：CPU 1；loadgen、lbd、scaler、Prometheus、node_exporter：CPU 0（`runs/task0-environment/summary.md`） |
 
+**本组分核与复跑约定。** 按 `lab3.html` 的 2 vCPU 行取值：监控、loadgen、lbd 和 scaler 用 CPU 0（`GEN_CPUS=0`），B～D 的 enrolld 实例用 CPU 1（`scaler -cpus 1`）；A 的单实例可用两个核。复跑按 `lab3.html` 的顺序，从仓库根目录执行原命令并换成本组参数；直接使用指导书中的 `scripts/run.sh`、`scripts/run3.sh` 等工具，不需要额外的复跑脚本。A～D 的复跑命令使用 `-repro` 后缀，避免覆盖报告引用的 `runs/`；如果该后缀的目录也已存在，换一个新名字。终端 A 的监控启动命令为：
+
+```bash
+mkdir -p data
+taskset -c 0 tools/node_exporter --web.listen-address=127.0.0.1:9100 > data/node_exporter.log 2>&1 &
+taskset -c 0 tools/prometheus --config.file=deploy/prometheus.yml \
+  --storage.tsdb.path=/dev/shm/lab3-prom --web.listen-address=127.0.0.1:9090
+```
+
 ## 2. 任务 A：配额，节流与 OOM
 
 ### 2.1 A1 配额算术
@@ -58,6 +67,33 @@ throttle_ratio      rate(cgroup_cpu_throttled_periods_total{job="enrolld"}[${win
 
 预测（配额改为 50% 之前写）：平均用量低于配额，p99 会不会变？节流比例大约多少？100% 配额基线的 60 请求/秒阶段测得每请求 CPU 为 4.26579 ms，据此 R=round(400/4.26579)=94 请求/秒，预计平均用量 94×4.26579/1000=0.400984 核。50% 配额下，Poisson 突发和两个线程并行可能提前耗尽周期预算，预计 p99 从约十毫秒增加到数十毫秒，节流周期比例约 30%（估计范围 20%～40%）。 原文见 `runs/a-preparation/prediction-a2.md`。
 
+**本组参数与复跑命令。** 用实测 `4.26579 ms/请求` 代入 `R = round(400 / 4.26579) = 94`。100% 基线的 `30,60` 不含 94，因此另跑一次 100% 配额、`94,94`，作为同负载对照。改法一用该对照较高的阶段平均用量 `0.417873` 核估计峰值，`ceil(100 × 0.417873 / 0.7) = 60`，取 `CPUQuota=60%`；改法二重新启动，取 `CPUQuota=50%`、`GOMAXPROCS=1`。用量见 `runs/a2-q100/red.csv`，选参记录见 `runs/a-preparation/a2-fixes.md`。
+
+以下各次负载均在 `lab3-a` 的 `/readyz` 返回成功后开始；服务以当前普通用户运行，使同一用户的 `scripts/run.sh` 能检查进程（原测用户为 `ubuntu`，见 `runs/a-preparation/summary.md`）。
+
+```bash
+# 100%：先测每请求 CPU，再跑同到达率对照。
+sudo systemd-run --unit=lab3-a --uid="$(id -un)" -p CPUQuota=100% -p MemoryMax=256M \
+  "$PWD/bin/enrolld" -addr 127.0.0.1:8081 -data "$PWD/data/a" -work 2000000
+scripts/run.sh a2-base-repro -url http://127.0.0.1:8081/api/courses/1 -rates 30,60 -step 20s
+scripts/run.sh a2-q100-repro -url http://127.0.0.1:8081/api/courses/1 -rates 94,94 -step 20s
+
+# 50% 对照：不重启，直接修改配额。
+sudo systemctl set-property --runtime lab3-a CPUQuota=50%
+scripts/run.sh a2-q50-repro -url http://127.0.0.1:8081/api/courses/1 -rates 94,94 -step 20s
+
+# 改法一：不重启，把配额提高到 60%。
+sudo systemctl set-property --runtime lab3-a CPUQuota=60%
+scripts/run.sh a2-q60-repro -url http://127.0.0.1:8081/api/courses/1 -rates 94,94 -step 20s
+
+# 改法二：重启，保留 50% 配额并设 GOMAXPROCS=1。
+sudo systemctl stop lab3-a
+sudo systemd-run --unit=lab3-a --uid="$(id -un)" --setenv=GOMAXPROCS=1 \
+  -p CPUQuota=50% -p MemoryMax=256M \
+  "$PWD/bin/enrolld" -addr 127.0.0.1:8081 -data "$PWD/data/a" -work 2000000
+scripts/run.sh a2-gmp1-repro -url http://127.0.0.1:8081/api/courses/1 -rates 94,94 -step 20s
+```
+
 各次实验的数据（`scripts/table.sh runs/<名字> ok_rps p50_ms p99_ms server_p99_ms gomaxprocs cg_limit_cores cg_cpu_cores throttle_ratio throttled_s_per_s`，每次一张表）：
 
 100% 配额对照，来源：`runs/a2-q100/table.md`。
@@ -92,7 +128,7 @@ throttle_ratio      rate(cgroup_cpu_throttled_periods_total{job="enrolld"}[${win
 | 2 | 94 | 91.2 | 8.45 | 46.16 | 23.9 | 1 | 0.5 | 0.372851 | 0.142857 | 0.0202004 |
 | all | - | 93.9 | 8.39 | 51.40 | - | - | - | - | - | - |
 
-两种改法的测前参数依据见 `runs/a-preparation/a2-fixes.md`。60% 配额取自较高阶段用量 0.417873 / 0.7，再向上取整。GOMAXPROCS=1 的总体 p99 为 51.40 ms，高于原 50% 配额的 43.78 ms，本次没有改善尾延迟；该设置减少计算并行度，一个忙线程仍可用满一个核并耗尽 0.5 核预算。所有组请求均成功，loadgen CPU 约 2%，发送滞后 p99 约 1 ms。A2 按指导书允许服务使用 CPU 0、1，与绑定 CPU 0 的压测器和监控共享核。
+GOMAXPROCS=1 的总体 p99 为 51.40 ms，高于原 50% 配额的 43.78 ms，本次没有改善尾延迟；该设置减少计算并行度，一个忙线程仍可用满一个核并耗尽 0.5 核预算。所有组请求均成功，loadgen CPU 约 2%，发送滞后 p99 约 1 ms。A2 按指导书允许服务使用 CPU 0、1，与绑定 CPU 0 的压测器和监控共享核。
 
 ### 2.3 A3 OOM
 
@@ -144,7 +180,27 @@ Nov 17 19:01:43 ecs-249f kernel: Memory cgroup out of memory: Killed process 239
 
 来源：`runs/a3-oom/unit-end.txt`、`journal.txt`、`kernel.txt`。20 请求/秒阶段发生 OOM，30 请求/秒阶段延续服务已停止的状态，全部请求失败。`-stop-below 0` 用于保留完整三个阶段。标准查询去掉阶段开头 5 秒，死亡阶段无样本的项保留为 `-`；完整窗口的残存样本另存于 `red-full.csv`。
 
-两种改法：按目标 20 请求/秒的实测峰值估计，limit 取 320 MiB。校准组 `runs/a3-size/red.csv` 第 2 阶段的 `report_inflight_max=17`，空载 RSS 为 8.48046875 MiB，计算时向上按 16 MiB 计：`(16 + 17×8×2)×1.1 = 316.8 MiB`，再向上取为 320 MiB。限制并发时 `-report-max=11`，因为 `16 + 11×8×2 = 192 MiB < 200 MiB`，12 个并发则为 208 MiB。测前参数记录见 `runs/a-preparation/a3-calibration.md`、`a3-fixes.md`。
+**两种改法的计算与复跑命令。** 校准组 `runs/a3-size/red.csv` 第 2 阶段（20 请求/秒）测得 `report_inflight_max=17`；空载 RSS 为 8.48046875 MiB，计算按 16 MiB 计。改法一在 `16 + 17 × 8 × 2` MiB（缓冲占用乘 2 估计 GC 余量）的基础上加 10%，得到 316.8 MiB，向上取 `MemoryMax=320M`，不限并发。改法二保持 `MemoryMax=200M`，满足 `16 + N × 8 × 2 < 200` 的最大整数是 11（192 MiB；12 个为 208 MiB），取 `-report-max 11`。测前参数见 `runs/a-preparation/a3-calibration.md`、`runs/a-preparation/a3-fixes.md`。
+
+各轮先停止旧服务并清除失败状态；如果没有失败状态，`reset-failed` 可能提示找不到单元。每次启动后等 `/readyz` 返回成功，再执行压测。基线和校准沿用下面改法一的命令：基线把上限换成 `200M`、运行名换成 `a3-oom-repro`；校准换成 `512M` 和 `a3-size-repro`，从该轮 `red.csv` 的第 2 阶段读取 `report_inflight_max`。
+
+```bash
+# 改法一：内存上限 320 MiB，不限并发。
+sudo systemctl stop lab3-a; sudo systemctl reset-failed lab3-a
+sudo systemd-run --unit=lab3-a --uid="$(id -un)" -p MemoryMax=320M -p MemorySwapMax=0 \
+  "$PWD/bin/enrolld" -addr 127.0.0.1:8081 -data "$PWD/data/a"
+SLO=1 scripts/run.sh a3-limit320-repro \
+  -url 'http://127.0.0.1:8081/api/report?mb=8&ms=500' -rates 10,20,30 -step 20s -stop-below 0
+
+# 改法二：保留 200 MiB，并发上限 11。
+sudo systemctl stop lab3-a; sudo systemctl reset-failed lab3-a
+sudo systemd-run --unit=lab3-a --uid="$(id -un)" -p MemoryMax=200M -p MemorySwapMax=0 \
+  "$PWD/bin/enrolld" -addr 127.0.0.1:8081 -data "$PWD/data/a" -report-max 11
+SLO=1 scripts/run.sh a3-cap11-repro \
+  -url 'http://127.0.0.1:8081/api/report?mb=8&ms=500' -rates 10,20,30 -step 20s -stop-below 0
+```
+
+每轮结束后，按指导书用 `systemctl show`、`journalctl` 和 `dmesg` 核对退出原因，再开始下一轮。
 
 320 MiB 在目标 20 请求/秒时 396 个请求全部成功，30 请求/秒时再次 OOM。并发上限 11 的服务全程存活，20、30 请求/秒时分别成功 327/396、390/623，错误全部为主动 503（`runs/a3-cap11/steps.csv` 的 `codes`），错误率为 17.42%、37.40%。提高 limit 以更多内存承受负载；限制并发以拒绝超限请求保护进程。
 
@@ -170,7 +226,15 @@ Nov 17 19:01:43 ecs-249f kernel: Memory cgroup out of memory: Killed process 239
 
 单个实例（CPU 配额 25%）的上限约 114 请求/秒：130 请求/秒阶段开始出现超时（9 个，`runs/b0-ext/steps.csv` 第 3 行），此前最大 ok_rps 为 113.7。按 0.7 的容量线可承担 C = 0.7 × 114 ≈ 80 请求/秒。依据：在这两轮的中段用 Prometheus 查 `rate(cgroup_cpu_usage_seconds_total{job="instances"}[30s])` 与节流比例，120 请求/秒阶段实例用满 0.2387 核（配额 0.25），throttle_ratio 0.73；该阶段每请求约 2.10 ms CPU，理论上限 0.25 ÷ 0.00210 ≈ 119 请求/秒，实测 114 是它的 0.96 倍。100 请求/秒时 p99 已从 8.98 ms 升到 71.85 ms、节流比例 0.22，说明此时已在配额边缘。
 
-本组的到达曲线：平时 32、峰值 320 请求/秒（`scripts/plan.sh` 的输出：`32@120s,32~320@30s,320@300s,320~32@60s,32@120s`）。峰值按 P = 4C = 4 × 80 = 320 取整到 10。
+本组的到达曲线：`0.7 × 113.7 = 79.59`，取 `C=80` 请求/秒；峰值 `P = 4C = 320` 请求/秒（取整到 10），平时 `P/10 = 32` 请求/秒。在终端 D 运行 `PLAN=$(scripts/plan.sh 32 320)`，得到 `32@120s,32~320@30s,320@300s,320~32@60s,32@120s`。
+
+B0 复跑时，终端 B 启动 `taskset -c 0 bin/lbd`，终端 C 启动 `sudo taskset -c 0 bin/scaler -mode fixed -replicas 1 -cpus 1`。等单实例就绪后，从终端 D 依次运行，两个负载之间不重启实例：
+
+```bash
+export GEN_CPUS=0
+scripts/run3.sh b0-one-repro -url http://127.0.0.1:8080/api/courses/1 -rates 20,40,60,80,100 -step 20s
+scripts/run3.sh b0-ext-repro -url http://127.0.0.1:8080/api/courses/1 -rates 110,120,130,140 -step 20s
+```
 
 预测（B1～B3 之前写，原文另存 `runs/b-preparation/prediction.md`）：峰值需要 4 个实例。按硬上限 320 ÷ 114 = 2.8 个，按 0.7 的容量线 320 ÷ 80 = 4 个；2 个实例在峰值只能承担 160（容量线）到 228（硬上限）请求/秒，会持续过载。反应式的账：Prometheus 每 5 秒采集一次、信号用 15 秒窗口算速率，爬升开始后约 20 秒信号才明显越过目标；决策周期 15 秒，第一次扩容决策预计落在第 120+20 至 120+35 秒，即第 140～155 秒。新实例要 拉镜像 20 秒 + 启动预热 60 秒 + 健康检查连续成功 2 次，约 85 秒（B0 这一轮实测 23:42:42 创建、23:44:07 就绪，正好 85 秒），就绪落在第 225～240 秒。峰值从第 150 秒开始，因此预测缺口约 75～90 秒，期间的错误主要是客户端 2 秒超时。定时预热最晚要在第 65 秒把最少实例数调到 4，才能赶在第 150 秒峰值前就绪；本组取 `-schedule +20s=4,+480s=2`，第 20 秒起建、第 105 秒就绪，留 45 秒余量；第 450 秒峰值结束，第 480 秒把最少实例数降回 2，实际缩容还受 300 秒稳定窗口限制。
 
@@ -183,12 +247,21 @@ Nov 17 19:01:43 ecs-249f kernel: Memory cgroup out of memory: Killed process 239
 | B2 反应式（信号二） | `runs/b2-qps/` | `-min 2 -max 4 -target 80 -signal <QPS>` | 97（第 143～240 秒） | 18453（超时 9099、502 1265、503 8089） | 1685.17 | 36.8 |
 | B3 定时加反应式 | `runs/b3-sched/` | `-min 2 -max 4 -target 0.7 -schedule '+20s=4,+480s=2' -signal <CPU>` | 0 | 0 | 30.91 | 40.8 |
 
-两个信号（与 `runs/meta.txt` 里记录的一致）：
+**本组参数与复跑命令。** 终端 C 先定义两个信号；CPU 目标为配额的 `0.7`（scaler 会将 `${quota}` 替换为 `0.25` 核），QPS 目标为 B0 算出的 `80` 请求/秒/实例。B3 按第 3.1 节的预热预算，最迟第 `150 − 85 = 65` 秒需要开始建实例，故将定时表设为 `+20s=4,+480s=2`：从第 20 秒起允许提高下限，第 450 秒峰值结束后再将下限降回 2。实际生效时间取决于决策周期，见第 3.3 节。
 
-```text
-CPU = avg(rate(cgroup_cpu_usage_seconds_total{job="instances"}[15s])) / ${quota}
-QPS = sum(rate(lb_requests_total{backend!="none"}[15s])) / count(up{job="instances"} == 1)
+```bash
+CPU='avg(rate(cgroup_cpu_usage_seconds_total{job="instances"}[15s])) / ${quota}'
+QPS='sum(rate(lb_requests_total{backend!="none"}[15s])) / count(up{job="instances"} == 1)'
 ```
+
+终端 D 先执行 `export GEN_CPUS=0; PLAN=$(scripts/plan.sh 32 320)`。每轮在终端 C 停止旧 scaler，再启用下表对应命令；等初始实例就绪后才运行该行的压测。直接从终端传递 `-signal`，保留 PromQL 的空格和 `${quota}` 原文。各轮参数可用对应的 `meta.txt` 核对。
+
+| 方案 | 终端 C：启动 scaler | 终端 D：开始压测 |
+|---|---|---|
+| B1 常驻 | `sudo taskset -c 0 bin/scaler -mode fixed -replicas 4 -cpus 1` | `scripts/run3.sh b1-fixed-repro -url http://127.0.0.1:8080/api/courses/1 -plan "$PLAN"` |
+| B2 CPU | `sudo taskset -c 0 bin/scaler -mode reactive -min 2 -max 4 -target 0.7 -signal "$CPU" -cpus 1` | `scripts/run3.sh b2-cpu-repro -url http://127.0.0.1:8080/api/courses/1 -plan "$PLAN"` |
+| B2 QPS | `sudo taskset -c 0 bin/scaler -mode reactive -min 2 -max 4 -target 80 -signal "$QPS" -cpus 1` | `scripts/run3.sh b2-qps-repro -url http://127.0.0.1:8080/api/courses/1 -plan "$PLAN"` |
+| B3 定时 + CPU | `sudo taskset -c 0 bin/scaler -mode reactive -min 2 -max 4 -target 0.7 -schedule '+20s=4,+480s=2' -signal "$CPU" -cpus 1` | `scripts/run3.sh b3-sched-repro -url http://127.0.0.1:8080/api/courses/1 -plan "$PLAN"` |
 
 条件：同一台主机、同一条曲线 `32@120s,32~320@30s,320@300s,320~32@60s,32@120s`，四轮在 00:02～00:41 之间连续进行；实例 25% 配额（0.25 核）、`-work 1000000`、绑核 1，loadgen、lbd、scaler 绑核 0。「峰值阶段」指目标 320 请求/秒那一段（负载第 150～450 秒）。数值分别取自各目录的 `steps.csv`（错误、p99）与 `summary.md`（缺口、实例·分钟）。
 
@@ -232,7 +305,17 @@ C2 两轮各发送 19326 个请求（各轮 `steps.csv`）。宽松组 28 个错
 
 宽松组也判 down，与预测不一致。日志显示 resume 后仍发生健康检查超时，说明暂停后果没有在 SIGCONT 时立即消失；同一时段大量成功请求仍需 1～2 秒，支持积压请求在 CPU 配额下延迟消退的解释。检测速度不仅取决于 `间隔×阈值`，还受探测相位、超时及恢复后的负载影响。本组短抖动中宽松参数保住更多请求，灵敏参数缩短了延迟缺口；选择须结合错误率与延迟目标。以上是单次、单机测量，不能把恢复用时当成所有网络抖动场景的固定值。
 
-C3 中把配额调到了多少，依据的用量 U 是多少：在 C1 第 55 秒查询 `rate(cgroup_cpu_usage_seconds_total{job="instances"}[30s])`，8101 的 U=0.113844320 核；`100×U/0.85=13.393449%`，取整为 13%。另外两台分别为 0.114155480、0.114212560 核。原始查询见 `runs/c-preparation/c1-cpu-baseline.json`。
+**本组参数与复跑命令。** C1～C3 的恒定负载均为 `2C = 2 × 80 = 160` 请求/秒，替换指导书示例中的 100。C3 在 C1 第 55 秒（首次注入前）查询 `rate(cgroup_cpu_usage_seconds_total{job="instances"}[30s])`，选仍存活的 8101；`U=0.113844320` 核，`100 × U / 0.85 = 13.393449%`，取整为 `13%`，第 180 秒恢复到 `25%`。另外两台分别为 0.114155480、0.114212560 核。原始查询见 `runs/c-preparation/c1-cpu-baseline.json`，实际注入见各轮 `marks.csv`。
+
+终端 C 用 `sudo taskset -c 0 bin/scaler -mode fixed -replicas 3 -cpus 1`。每轮在终端 B 停掉旧 lbd，再使用表中的参数启动，等三台后端都健康，再在终端 D（`GEN_CPUS=0`）发起压测；注入命令从另一终端按负载开始后的时间执行。复跑前核对 `/backends` 中的端口与表中一致。
+
+| 场景 | 终端 B：lbd | 终端 D：压测 | 另一终端：注入 |
+|---|---|---|---|
+| C1 停止、卡住 | `taskset -c 0 bin/lbd` | `scripts/run3.sh c1-stop-repro -url http://127.0.0.1:8080/api/courses/1 -plan 160@240s` | 第 60 秒 `sudo scripts/inject.sh kill 8102`；第 160 秒 `sudo scripts/inject.sh pause 8103 20` |
+| C2 宽松 | `taskset -c 0 bin/lbd` | `scripts/run3.sh c2-default-repro -url http://127.0.0.1:8080/api/courses/1 -plan 160@120s` | 第 40 秒 `sudo scripts/inject.sh pause all 2` |
+| C2 灵敏 | `taskset -c 0 bin/lbd -check-interval 500ms -check-timeout 200ms -fall 1` | `scripts/run3.sh c2-sensitive-repro -url http://127.0.0.1:8080/api/courses/1 -plan 160@120s` | 第 40 秒 `sudo scripts/inject.sh pause all 2` |
+| C3 不摘除 | `taskset -c 0 bin/lbd` | `scripts/run3.sh c3-slow-repro -url http://127.0.0.1:8080/api/courses/1 -plan 160@240s` | 第 60 秒 `sudo scripts/inject.sh slow 8101 13`；第 180 秒 `sudo scripts/inject.sh restore 8101 25` |
+| C3 离群摘除 | `taskset -c 0 bin/lbd -outlier` | `scripts/run3.sh c3-outlier-repro -url http://127.0.0.1:8080/api/courses/1 -plan 160@240s` | 第 60 秒 `sudo scripts/inject.sh slow 8101 13`；第 180 秒 `sudo scripts/inject.sh restore 8101 25` |
 
 预测（C3 之前写）：8101 从 25% 降至 13% 后，突发请求更容易耗尽周期预算，业务 p99 将上升；`/readyz` 不做业务计算和连接池等待，预计默认健康检查仍通过。开启默认离群摘除后，预计在几秒内因真实请求 p99 超过其他实例中位数 3 倍且大于 50 ms 而摘除 8101，持续 30 秒，再次加入后可能重复摘除；全站 p99 预计降低，但剩余两台接到更多流量。完整测前记录见 `runs/c-preparation/c3-prediction.md`。
 
@@ -260,6 +343,13 @@ C3 中变慢的是 8101。未摘除组第 90～175 秒的 30 秒滚动指标（�
 | 直接替换（naive，v1 → v2） | `runs/d1-naive/` | 15.2；scaler 确认三台全部就绪用时 72.7 | 8,857 / 29,050 | [30,33)、[35,38)、[39,92)、[93,97) 秒 | 三台旧实例在第 30.5、35.5、40.6 秒被杀。[40,91) 秒内发出的 8,132 个请求全部失败。 |
 | 排空加就绪（graceful，v2 → v3） | `runs/d1-graceful/` | 257.6 | 0 / 67,316 | 无 | 三台 v3 分别在第 114.2、200.1、286.2 秒就绪，对应旧实例在第 116.6、202.2、288.5 秒退出。 |
 
+**本组参数与复跑命令。** D1 沿用 C 的三实例配置和 `2C=160` 请求/秒。使用默认 lbd，等 `sudo taskset -c 0 bin/scaler -mode fixed -replicas 3 -cpus 1` 启动的三台 v1 都就绪后，按表先跑直接替换，再等三台 v2 都就绪后跑排空发布（不重启 scaler）。压测参数见 `runs/d1-naive/meta.txt`、`runs/d1-graceful/meta.txt`。
+
+| 做法 | 终端 D：压测 | 另一终端：负载第 30 秒触发 |
+|---|---|---|
+| 直接替换 | `GEN_CPUS=0 scripts/run3.sh d1-naive-repro -url http://127.0.0.1:8080/api/courses/1 -plan 160@180s` | `curl -fsS -X POST 'http://127.0.0.1:8091/rollout?version=v2&mode=naive'` |
+| 排空加就绪 | `GEN_CPUS=0 scripts/run3.sh d1-graceful-repro -url http://127.0.0.1:8080/api/courses/1 -plan 160@420s` | `curl -fsS -X POST 'http://127.0.0.1:8091/rollout?version=v3&mode=graceful'` |
+
 发布时间取各轮 `rollout-journal.txt` 中 scaler 开始发布到记录完成的时间差。表中出错时段按 `timeline.csv` 的计划发送秒统计，区间含左端、不含右端。另按指南统计缺口：当秒有错误，或成功请求的 p99 超过 200 ms，即计为一秒缺口。
 
 直接替换的 8,857 个错误落在预测的 8,500～9,000 范围内。`runs/d1-naive/steps.csv` 中有 8,657 个 HTTP 503、130 个 HTTP 502 和 70 个客户端超时。8,657 个 503 中，8,200 个由 lbd 在无可用后端时直接返回，457 个来自已分流的后端（`lbd-metrics-end.txt`）。第 92.1 秒 lbd 将第一台 v2 判为 up，随后它在第 96.6 秒再次 down；到第 102.2 秒三台才全部 up，scaler 在第 103.1 秒记录最后一台 ready（`lbd-events.csv`、`instances.csv`）。错误和高延迟合计形成 [30,33)、[35,99) 两段缺口，共 67 秒（`summary.md`）。
@@ -278,6 +368,16 @@ C3 中变慢的是 8101。未摘除组第 90～175 秒的 30 秒滚动指标（�
 | 每个实例的泄漏速度、预计多久 OOM 一次 | 均分时约 0.521 MiB/s，首次约在开始接流量后 92～107 秒，推导见上。 |
 | 实测重启次数 | 8101、8102、8103 各 4 次，合计 12 次。`runs/d2-heal/systemd-restarts.txt` 的 `NRestarts` 与 `summary.md` 的“实例”表逐台一致。 |
 | 全程成功率、错误数 | 43,851 / 48,213 = **90.95%**。共 4,362 个错误，其中 HTTP 502 有 1,070 个，HTTP 503 有 3,292 个。成功请求均在 200 ms 内完成（`steps.csv`、`summary.md`）。 |
+
+**复跑命令。** D2 使用指南指定的 `100@480s`，不套用 D1 的 `2C=160`。停掉 D1 的 scaler，保留默认 lbd 和终端 A 已启动的 Prometheus。等三台就绪后再在终端 D 开始压测。
+
+```bash
+# 终端 C
+sudo taskset -c 0 bin/scaler -mode fixed -replicas 3 -cpus 1 \
+  -restart on-failure -memory 64M -args '-warmup 10s -work 1000000 -leak-kb 16'
+# 终端 D（等三台就绪）
+GEN_CPUS=0 scripts/run3.sh d2-heal-repro -url http://127.0.0.1:8080/api/courses/1 -plan 100@480s
+```
 
 下表将 `runs/d2-heal/instances.csv` 的 `restarted` 事件与同目录 `timeline.csv`、`summary.md` 的缺口对齐。时间均为负载开始后的秒数，重启时刻取一位小数。
 
@@ -342,6 +442,17 @@ D2 中三台均分读请求，每次泄漏 16 KiB，内存上限同为 64 MiB，
 | O4 Kubernetes 的 HPA | 在单节点 kind 用 CPU HPA 重跑 B2。HPA 先后请求 3 和 4 个副本，但第 4 个因节点 CPU 不足一直 Pending；客户端缺口为 227 秒。配置、事件及与 B2 的对照见 `runs/o4-preparation/summary.md`。 |
 | O5 换负载均衡器 | 已对比 HAProxy 与 lbd 的主动探针并重做 C1、C3。两者都能在数秒内发现停止和卡住，都未主动摘除仍就绪的降配实例；lbd 的被动探针能摘除该离群实例，但本轮全程 p99 未降低。见 `runs/o5-preparation/summary.md`。 |
 | O6 两台主机 | 已在 `se-devops`、`se-devops2` 上完成两轮同机、两轮同 VPC 跨机对照。后端留在第一台，跨机组将 loadgen 和 lbd 移到第二台。跨机 p50 高 0.59–0.77 ms，与内网 RTT 同量级；每轮 3,190 个请求均成功，未观察到吞吐下降。预测、原始数据索引和局限见 `runs/o6-preparation/summary.md`。 |
+
+选做按 `lab3.html` 第 5 节操作。需要替换的本组参数如下：
+
+| 项目 | 本组选用的参数 |
+|---|---|
+| O1 | 沿用 A3 的 `MemoryMax=200M`、`MemorySwapMax=0`；在 `systemd-run` 启动命令中加 `--setenv=GOMEMLIMIT=170MiB`，对照默认 GC。补测逐档用 `-plan 0@10s,10@40s`、`-plan 0@10s,20@40s`、`-plan 0@10s,30@40s`。 |
+| O2 | 沿用 B2 的启动和压测命令；对照 `-node-slots 4` 与 `-node-slots 2`，两组均设 `-node-delay 240s`，只有空位用完的实例才等待。 |
+| O3 | 请求改用 `/api/enroll`，scaler 参数用 `-args '-warmup 3s -sync each'`；补测用 `-memory 448M`、`-max-inflight 1200`、`-plan '250@20s,250~2200@15s,2200@60s,250@10s'`，反应式目标 `-target 400`。 |
+| O4 | 沿用 B2 的负载曲线；HPA 设 2～4 个副本，单 Pod CPU 请求为 `250m`，目标利用率 `70%`，即平均 `175m`。部署参数见 `deploy/o4-kubernetes.yml`。 |
+| O5 | 沿用 C 的 `2C=160` 请求/秒，压测用 `-plan 160@90s`；C3 降至 `13%`。两种主动探针均用 1s 间隔、500ms 超时、fall=3、rise=2。 |
+| O6 | 第一台 `se-devops` 的私网 8080 运行后端，跨机组在 `se-devops2` 上运行 lbd 和 loadgen；两组均用 `-plan '32@15s,80@15s,100@15s'`。本轮复用现有 VPC 内网路径，未改安全组。 |
 
 ## 8. 成员分工
 
